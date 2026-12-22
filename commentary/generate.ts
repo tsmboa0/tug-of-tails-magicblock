@@ -12,7 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { BANK } from "../apps/web/src/commentary/bank.ts";
-import { COIN_NAMES, TEAM_NAMES, clipGroups, coinLead, estimateMs, fillNames, groupVoiced, lineClip, nameClip, stripTags, teamParts } from "../apps/web/src/commentary/names.ts";
+import { COIN_NAMES, TEAM_NAMES, clipGroups, coinLead, estimateMs, fillNames, groupVoiced, lineClip, nameClip, stripTags, teamParts, tickerWord } from "../apps/web/src/commentary/names.ts";
 import { TEAM_NUMBERS, TEAM_TONES, teamClip, type TeamTone } from "../packages/shared/src/index.ts";
 import type { MomentKind, Tone, Unit, Who } from "../apps/web/src/commentary/types.ts";
 import { LINE_OK, NAME_OK, lineScore, nameScore, timeWords, transcribe, transcribeWords, type Heard } from "./voice/check.ts";
@@ -468,7 +468,7 @@ if (untimed.length) {
 }
 const captions: Record<string, [string, number, number][]> = {};
 for (const [id, g] of final) {
-  const script = clips.get(id)!.show.split(/\s+/).filter(Boolean);
+  const script = clips.get(id)!.show.split(/\s+/).filter(Boolean).map(tickerWord);
   captions[id] = timeWords(script, wordsKept[wkey(id)], Math.round(pcm.seconds(g.pcm) * 1000));
 }
 fs.writeFileSync(path.join(PUBLIC, "captions.json"), JSON.stringify({ v: 1, clips: captions }));

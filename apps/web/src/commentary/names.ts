@@ -71,9 +71,18 @@ export function coinSay(id: string, sym?: string): string {
 const NAME_PUNCT: Record<Tone, string> = { hype: "!", down: "…", calm: "." };
 
 /** The words before a line when a coin opens it, as shown in transcripts. */
+/** How a spoken coin name shows in the captions and text lines: its ticker, e.g. "$ZRO!" or "$PENGU…". */
 export function coinLead(id: string, tone: Tone, sym?: string) {
-  const s = coinSay(id, sym);
-  return (tone === "hype" ? s.toUpperCase() : s.charAt(0).toUpperCase() + s.slice(1)) + NAME_PUNCT[tone];
+  const ticker = (sym ?? COIN_NAMES[id]?.sym ?? id).toUpperCase();
+  return `$${ticker}${NAME_PUNCT[tone]}`;
+}
+
+const TICKERS = new Set(Object.values(COIN_NAMES).map((c) => c.sym.toUpperCase()));
+/** A coin written in capitals inside a line ("Come on, BONK…") shows as its ticker in the captions ("$BONK…").
+ *  Only capitals count, so ordinary words that happen to be tickers ("Not yet") stay words. */
+export function tickerWord(w: string): string {
+  const m = /^([A-Z0-9]+)(\W*)$/.exec(w);
+  return m && TICKERS.has(m[1]) ? `$${m[1]}${m[2]}` : w;
 }
 
 /** Fills `{team}`-style slots and `{is/are}` agreement. Returns the voiced text (with [tags]). */
