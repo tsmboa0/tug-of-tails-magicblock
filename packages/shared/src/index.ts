@@ -21,7 +21,9 @@ export const SIGMA_MAX = 0.008;
 export const FORMULA_VERSION = 2;
 
 export type Side = "A" | "B";
-export type Phase = "lobby" | "countdown" | "live" | "done" | "void";
+/** `drafting`: a CPU match waiting for MagicBlock VRF to pick the rival's team (or a PvP match whose
+ *  rival just locked in), before the VS screen. */
+export type Phase = "lobby" | "drafting" | "countdown" | "live" | "done" | "void";
 export type Mode = "cpu" | "pvp";
 
 /** What a team pulls with. Every member of a team is the same animal; the player picks it before the draft. */
@@ -195,7 +197,32 @@ export interface MatchView {
   escrow: EscrowInfo | null;
   /** True until both teams have locked in: the server withholds every pick. */
   picksHidden?: boolean;
+  /** Where the match lives on-chain (MagicBlock edition). */
+  chain?: ChainInfo;
   serverNow: number;
+}
+
+/** The match account on Solana and the Ephemeral Rollup it's delegated to. */
+export interface ChainInfo {
+  /** Match account (PDA of the tug-arena program). */
+  match: string;
+  program: string;
+  rollup: string;
+  /** Rollup endpoints: the browser reads the match straight off the rollup. */
+  rpc: string;
+  ws: string;
+  validator: string;
+  /** Signatures: create/join/reveal/finalize on Solana devnet; vrf/kickoff/settle on the rollup. */
+  txs: Partial<Record<"create" | "join" | "reveal" | "vrf" | "kickoff" | "settle" | "finalize", string>>;
+  crank?: string;
+  /** VRF output (hex) the CPU's draft came from, and the shortlist it drew from. */
+  randomness?: string;
+  pool?: string[];
+  /** Crank ticks so far. */
+  ticks?: number;
+  /** Final state committed back to Solana / stakes paid and account closed. */
+  committed?: boolean;
+  finalized?: boolean;
 }
 
 // ---- server → client socket messages
@@ -279,3 +306,4 @@ export function fmtPrice(p: number): string {
 
 export const LAMPORTS_PER_SOL = 1_000_000_000;
 export * from "./arena";
+export * from "./coins";

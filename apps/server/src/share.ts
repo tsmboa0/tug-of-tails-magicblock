@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Hono } from "hono";
 import { animalInfo, animalOf } from "@tug/shared";
-import { coinImage } from "./coingecko";
+import { coinImage } from "./logos";
 import { renderCard, CARD_W, CARD_H } from "./card";
 import type { Archived, MatchEngine } from "./engine";
 
