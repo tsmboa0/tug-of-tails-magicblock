@@ -1,0 +1,31 @@
+[package]
+name = "tug-arena"
+version = "0.1.0"
+description = "Tug of Tails on MagicBlock: matches refereed on an Ephemeral Rollup from live oracle prices"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "tug_arena"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build"]
+anchor-debug = []
+custom-heap = []
+custom-panic = []
+
+[dependencies]
+anchor-lang = { version = "1.0.2", features = ["init-if-needed"] }
+# the commit MagicBlock's crank example pins (Hydra cranks aren't in a crates.io release yet)
+ephemeral-rollups-sdk = { git = "https://github.com/magicblock-labs/ephemeral-rollups-sdk.git", rev = "6e13c390184640494c5430d8473df3d94cc765ee", features = ["anchor", "crank", "vrf"] }
+hydra-api = "0.2"
+solana-sha256-hasher = { version = "3", features = ["sha2"] }
+bytemuck = { version = "1", features = ["derive", "min_const_generics"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }
