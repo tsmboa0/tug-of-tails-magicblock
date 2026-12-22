@@ -1,6 +1,7 @@
-// Deploy an SBF program through the upgradeable loader without the CLI's local ELF parser
-// (needed for SBPF v3 binaries when the local Solana CLI is older than the cluster).
-// Usage: node --env-file=../../.env scripts/deploy-program.mjs <program.so> <program-keypair.json> <payer-keypair.json>
+// Deploy (or upgrade) an SBF program through the upgradeable loader without the CLI's local ELF
+// parser (needed for SBPF v3 binaries when the local Solana CLI is older than the cluster).
+// Usage: node scripts/deploy-program.mjs <program.so> <program-keypair.json> <payer-keypair.json>
+// If the program already exists, the payer must be its upgrade authority and it's upgraded in place.
 import fs from "node:fs";
 import {
   Connection,
@@ -35,10 +36,8 @@ const u32 = (n) => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; };
 const u64 = (n) => { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(n)); return b; };
 
 console.log(`program ${program.publicKey.toBase58()} · ${bin.length} bytes · payer ${payer.publicKey.toBase58()}`);
-if (await retry(() => conn.getAccountInfo(program.publicKey))) {
-  console.log("program account already exists; aborting");
-  process.exit(1);
-}
+const upgrading = !!(await retry(() => conn.getAccountInfo(program.publicKey)));
+if (upgrading) console.log("program exists: upgrading in place");
 
 // 1. buffer account
 const buffer = Keypair.generate();
@@ -78,27 +77,48 @@ const acc = await retry(() => conn.getAccountInfo(buffer.publicKey, "confirmed")
 if (!acc || !Buffer.from(acc.data.subarray(37)).equals(bin)) throw new Error("buffer contents mismatch");
 console.log("buffer verified");
 
-// 4. create program account + deploy
+// 4. deploy, or upgrade in place
 const [programData] = PublicKey.findProgramAddressSync([program.publicKey.toBuffer()], LOADER);
-const maxLen = bin.length + 64 * 1024;
-const progRent = await conn.getMinimumBalanceForRentExemption(36);
-const sig = await sendAndConfirmTransaction(conn, new Transaction().add(
-  cuPrice,
-  ComputeBudgetProgram.setComputeUnitLimit({ units: 1_400_000 }),
-  SystemProgram.createAccount({ fromPubkey: payer.publicKey, newAccountPubkey: program.publicKey, lamports: progRent, space: 36, programId: LOADER }),
-  new TransactionInstruction({
-    programId: LOADER,
-    keys: [
-      { pubkey: payer.publicKey, isSigner: true, isWritable: true },
-      { pubkey: programData, isSigner: false, isWritable: true },
-      { pubkey: program.publicKey, isSigner: false, isWritable: true },
-      { pubkey: buffer.publicKey, isSigner: false, isWritable: true },
-      { pubkey: SYSVAR_RENT_PUBKEY, isSigner: false, isWritable: false },
-      { pubkey: SYSVAR_CLOCK_PUBKEY, isSigner: false, isWritable: false },
-      { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
-      { pubkey: payer.publicKey, isSigner: true, isWritable: false },
-    ],
-    data: Buffer.concat([u32(2), u64(maxLen)]),
-  }),
-), [payer, program], { skipPreflight: false });
-console.log(`deployed: ${sig}`);
+let sig;
+if (upgrading) {
+  sig = await sendAndConfirmTransaction(conn, new Transaction().add(
+    cuPrice,
+    new TransactionInstruction({
+      programId: LOADER,
+      keys: [
+        { pubkey: programData, isSigner: false, isWritable: true },
+        { pubkey: program.publicKey, isSigner: false, isWritable: true },
+        { pubkey: buffer.publicKey, isSigner: false, isWritable: true },
+        { pubkey: payer.publicKey, isSigner: false, isWritable: true }, // spill: the buffer's rent comes back here
+        { pubkey: SYSVAR_RENT_PUBKEY, isSigner: false, isWritable: false },
+        { pubkey: SYSVAR_CLOCK_PUBKEY, isSigner: false, isWritable: false },
+        { pubkey: payer.publicKey, isSigner: true, isWritable: false },
+      ],
+      data: u32(3),
+    }),
+  ), [payer], { skipPreflight: false });
+  console.log(`upgraded: ${sig}`);
+} else {
+  const maxLen = bin.length + 64 * 1024;
+  const progRent = await conn.getMinimumBalanceForRentExemption(36);
+  sig = await sendAndConfirmTransaction(conn, new Transaction().add(
+    cuPrice,
+    ComputeBudgetProgram.setComputeUnitLimit({ units: 1_400_000 }),
+    SystemProgram.createAccount({ fromPubkey: payer.publicKey, newAccountPubkey: program.publicKey, lamports: progRent, space: 36, programId: LOADER }),
+    new TransactionInstruction({
+      programId: LOADER,
+      keys: [
+        { pubkey: payer.publicKey, isSigner: true, isWritable: true },
+        { pubkey: programData, isSigner: false, isWritable: true },
+        { pubkey: program.publicKey, isSigner: false, isWritable: true },
+        { pubkey: buffer.publicKey, isSigner: false, isWritable: true },
+        { pubkey: SYSVAR_RENT_PUBKEY, isSigner: false, isWritable: false },
+        { pubkey: SYSVAR_CLOCK_PUBKEY, isSigner: false, isWritable: false },
+        { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+        { pubkey: payer.publicKey, isSigner: true, isWritable: false },
+      ],
+      data: Buffer.concat([u32(2), u64(maxLen)]),
+    }),
+  ), [payer, program], { skipPreflight: false });
+  console.log(`deployed: ${sig}`);
+}

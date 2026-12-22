@@ -17,7 +17,7 @@
 use anchor_lang::prelude::*;
 use anchor_lang::solana_program::sysvar::SysvarId;
 use anchor_lang::system_program::{transfer, Transfer};
-use ephemeral_rollups_sdk::anchor::{commit, delegate, ephemeral, vrf, vrf_callback};
+use ephemeral_rollups_sdk::anchor::{commit, delegate, ephemeral, vrf};
 use ephemeral_rollups_sdk::consts::{EPHEMERAL_VAULT_ID, MAGIC_PROGRAM_ID};
 use ephemeral_rollups_sdk::cpi::DelegateConfig;
 use ephemeral_rollups_sdk::crank::hydra::{
@@ -25,7 +25,7 @@ use ephemeral_rollups_sdk::crank::hydra::{
 };
 use ephemeral_rollups_sdk::ephem::MagicIntentBundleBuilder;
 use ephemeral_rollups_sdk::ephemeral_accounts::rent as ephemeral_rent;
-use ephemeral_rollups_sdk::vrf::consts::program_identity_pubkey;
+use ephemeral_rollups_sdk::vrf::consts::{program_identity_pubkey, scoped_vrf_identity_const};
 use ephemeral_rollups_sdk::vrf::instructions::{
     create_request_high_priority_scoped_randomness_ix_const, RequestRandomnessParams,
 };
@@ -42,6 +42,9 @@ pub const VAULT_SEED: &[u8] = b"vault";
 /// MagicBlock's real-time pricing oracle. Feed accounts: `["price_feed", "pyth-lazer", <id as decimal>]`.
 pub const ORACLE_PROGRAM: Pubkey = Pubkey::from_str_const("PriCems5tHihc6UDXDjzjeawomAwBduWMGAi8ZUjppd");
 const PROGRAM_IDENTITY: Pubkey = program_identity_pubkey(&crate::ID);
+/// The VRF program signs our callback with this PDA. Computed at compile time: the SDK's
+/// `#[vrf_callback]` evaluates it at runtime, which burns the callback's whole compute budget.
+const VRF_CALLBACK_IDENTITY: Pubkey = Pubkey::new_from_array(scoped_vrf_identity_const(&crate::ID).0);
 
 // ───────────── rules (same numbers as the original game)
 pub const TEAM_SIZE: usize = 5;
@@ -574,6 +577,14 @@ fn referee(loader: &AccountLoader<Match>, feeds: &[AccountInfo]) -> Result<()> {
     require!(feeds.len() == SLOTS, TugError::BadFeeds);
     let clock = Clock::get()?;
     let now = clock.unix_timestamp;
+    {
+        // Once the match is over the crank may fire a few more times before `settle` cancels it.
+        // Those ticks change nothing, so the final state stays exactly what the referee decided.
+        let m = loader.load()?;
+        if m.phase != PHASE_COUNTDOWN && m.phase != PHASE_LIVE {
+            return Ok(());
+        }
+    }
     let mut m = loader.load_mut()?;
     for (i, f) in feeds.iter().enumerate() {
         require_keys_eq!(*f.key, m.feeds[i], TugError::BadFeeds);
@@ -962,9 +973,11 @@ pub struct RequestCpuTeam<'info> {
     pub oracle_queue: UncheckedAccount<'info>,
 }
 
-#[vrf_callback]
 #[derive(Accounts)]
 pub struct CpuTeamCallback<'info> {
+    /// Only MagicBlock's VRF program can produce this signer.
+    #[account(address = VRF_CALLBACK_IDENTITY)]
+    pub vrf_program_identity: Signer<'info>,
     #[account(mut)]
     pub m: AccountLoader<'info, Match>,
 }
