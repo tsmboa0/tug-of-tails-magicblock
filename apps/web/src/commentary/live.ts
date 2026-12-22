@@ -113,6 +113,11 @@ export class LiveBooth {
         if (speaking()) void voices.play(item, turns, starts, this.now);
       },
       onCut: (at, item, soft) => voices.cut(item, at, soft),
+      // tests read why each moment was voiced or skipped (only when they ask for it)
+      onTrace: (tt, m, why) => {
+        const sink = (window as unknown as { __tugTrace?: unknown[] }).__tugTrace;
+        if (sink) sink.push({ t: tt, kind: m.kind, side: m.side, coin: m.coin, size: m.size, why });
+      },
     });
     com.bind(view, mySide, Math.max(t, this.now), (n) => called.has(n));
     this.com = com;

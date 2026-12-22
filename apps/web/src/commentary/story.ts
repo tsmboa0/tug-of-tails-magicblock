@@ -3,15 +3,40 @@
 import { animalOf, KO_GRACE_SECONDS, type Animal, type MatchResult, type MatchView, type Side } from "@tug/shared";
 import type { CoinInfo, FinishStory, Herd, Matchup, Moment, Pair, Phase } from "./types";
 
-/** Score gap (D) thresholds. KO is at 5.5; the rope reads as "at the mud's edge" from about 3.5. */
-export const EDGE_D = 3.5;
-export const ESCAPE_D = 2.5;
+/** Score gap (D) thresholds. KO is at 5.5. The arena eases the rope (|rope|^0.72), so a side already looks
+ *  at the mud's edge from about 3.2: that's when Rick calls it. */
+export const EDGE_D = 3.2;
+export const ESCAPE_D = 2.2;
 export const KO_THREAT_D = 4.5;
 export const LEAD_D = 0.5;
 export const CLOSE_D = 1.0;
 export const DOMINANT_D = 2.5;
-/** Change in one coin's pull (z) between its ticks. */
+/** How far one coin's pull (z) moved: within a few seconds, from its low (or high) to where it settled.
+ *  Prices can arrive several times a second (one tick carries a sliver of a move) or every few seconds (one tick
+ *  carries all of it); measuring over a short window reads both the same way. */
 export const MOVE = { any: 0.25, normal: 0.45, big: 0.9, monster: 1.6 } as const;
+/** The window a move is measured over, and how long a move may keep growing before it's called. */
+const MOVE_WINDOW_MS = 6000;
+const MOVE_SETTLE_MS = 450;
+const MOVE_HOLD_MS = 1300;
+/** A settled move must hold this long (no fall back past halfway) before it's called: a price that flickers
+ *  between two levels cancels itself. A coin that flips back and forth is noise for a while, not news. */
+const MOVE_CONFIRM_MS = 600;
+const MONSTER_CONFIRM_MS = 1200;
+/** How long a new leader, the mud's edge and an escape must hold before they're called (a twitching rope). */
+const LEAD_HOLD_MS = 700;
+const EDGE_HOLD_MS = 500;
+const ESCAPE_HOLD_MS = 800;
+/** A flickering coin counts towards the score gap the commentators follow with its smoothed pull. */
+const STEADY_TAU_MS = 1500;
+const COIN_CALL_GAP_MS = 4000;
+const JITTER_FLIPS = 2;
+const JITTER_QUIET_MS = 10_000;
+/** Seconds of rope (D) history for telling a moving match from a quiet one. */
+const QUIET_WINDOW_MS = 3000;
+const QUIET_D = 0.35;
+type Sample = { t: number; z: number };
+type Pending = { up: boolean; base: number; peak: number; crossedAt: number; grewAt: number; settledAt?: number };
 
 const other = (s: Side): Side => (s === "A" ? "B" : "A");
 
@@ -63,6 +88,19 @@ export class Story {
   worst: Record<Side, number> = { A: 0, B: 0 };
   heaves: Record<string, number> = {};
   private lastMove: Record<string, { t: number; up: boolean }> = {};
+  /** Each coin's recent pulls, and a move in progress (called once it settles). */
+  private hist: Record<string, Sample[]> = {};
+  private pending: Record<string, Pending | undefined> = {};
+  /** When each coin was last called, and coins muted as noise. */
+  private calledAt: Record<string, number> = {};
+  private jitterUntil: Record<string, number> = {};
+  private dirs: Record<string, { t: number; up: boolean }[]> = {};
+  private leadPending: { side: Side; at: number } | null = null;
+  private ema: Record<string, number> = {};
+  private emaAt = -Infinity;
+  private edgeSince: Record<Side, number | null> = { A: null, B: null };
+  private escapeSince: Record<Side, number | null> = { A: null, B: null };
+  private dHist: Sample[] = [];
   lastMoveAt = 0;
   /** When a blue chip last made a big pull (Val explains the rule right after one). */
   blueHeaveAt = -1e9;
@@ -141,71 +179,51 @@ export class Story {
     this.t = Math.max(this.t, t);
   }
 
-  /** A price tick: one coin's new pull, plus the new score gap. */
-  tick(t: number, id: string, z: Record<string, number>, D: number): Moment[] {
+  /** A price tick: new pulls (one coin's, or every coin's at once), plus the new score gap. */
+  tick(t: number, _id: string, z: Record<string, number>, D: number): Moment[] {
     this.advance(t);
     const out: Moment[] = [];
-    const prev = this.z[id] ?? 0;
-    const next = z[id] ?? 0;
     this.z = { ...z };
-    const dz = next - prev;
-    if (Math.abs(dz) >= MOVE.any) this.lastMoveAt = t;
-    const c = this.coins[id];
-    if (c && Math.abs(dz) >= MOVE.normal) {
-      const size = Math.abs(dz) >= MOVE.monster ? "monster" : Math.abs(dz) >= MOVE.big ? "big" : "normal";
-      const up = dz > 0;
-      const first = !this.firstMove;
-      this.firstMove = true;
-      let hot = false;
-      if (up) {
-        this.heaves[id] = (this.heaves[id] ?? 0) + 1;
-        hot = this.heaves[id] === 3;
-      }
-      const rescue = up && this.danger() === c.side;
-      const lm = this.lastMove[id];
-      const bounce = !!lm && lm.up !== up && t - lm.t <= 8000;
-      this.lastMove[id] = { t, up };
-      const tipped = !!this.tip && this.tip.coin === id && !this.tip.paid && size !== "normal";
-      if (tipped) this.tip!.paid = true;
-      if (up && c.blue && size !== "normal") this.blueHeaveAt = t;
-      out.push({ kind: up ? "heave" : "slip", at: t, side: c.side, coin: id, size, first, hot, rescue, tipped, bounce });
+    // every coin against its own recent pulls: an update may move several at once
+    for (const cid of Object.keys(this.coins)) this.track(cid, t, z[cid] ?? 0);
+    out.push(...this.settle(t));
+    this.trackD(t, D);
+    // the gap the commentators follow: a coin flagged as flickering counts with its smoothed pull
+    const a = this.emaAt === -Infinity ? 1 : 1 - Math.exp(-(t - this.emaAt) / STEADY_TAU_MS);
+    this.emaAt = t;
+    let steady = 0;
+    for (const cid of Object.keys(this.coins)) {
+      const zc = z[cid] ?? 0;
+      this.ema[cid] = this.ema[cid] === undefined ? zc : this.ema[cid] + a * (zc - this.ema[cid]);
+      const v = (this.jitterUntil[cid] ?? 0) > t ? this.ema[cid] : zc;
+      steady += this.coins[cid].side === "A" ? v : -v;
     }
-
+    D = steady;
     this.D = D;
     this.worst.A = Math.max(this.worst.A, -D);
     this.worst.B = Math.max(this.worst.B, D);
     const want: Side | null = D >= LEAD_D ? "A" : D <= -LEAD_D ? "B" : null;
     if (want && want !== this.leader) {
-      if (!this.leader) {
-        this.leader = want;
-        this.leaderSince = t;
-        this.firstLeadAt = t;
-        out.push({ kind: "lead", at: t, side: want, count: 0 });
-      } else {
-        this.leadChanges++;
-        this.lastLeadChangeAt = t;
-        this.leader = want;
-        this.leaderSince = t;
-        const comeback = !this.comebackDone[want] && (this.edge[want].ever || this.worst[want] >= ESCAPE_D);
-        if (comeback) this.comebackDone[want] = true;
-        // a pull by one of the new leader's coins swung it: one call covers both
-        const by = c && c.side === want && dz >= MOVE.normal ? id : undefined;
-        out.push({ kind: comeback ? "comeback" : "lead", at: t, side: want, count: this.leadChanges, coin: by });
-      }
+      if (!this.leadPending || this.leadPending.side !== want) this.leadPending = { side: want, at: t };
+    } else if (this.leadPending && want !== this.leadPending.side) {
+      this.leadPending = null; // it fell back before it held
     }
+    out.push(...this.confirmLead(t));
     for (const s of ["A", "B"] as Side[]) {
       const behind = s === "A" ? -D : D;
       const e = this.edge[s];
-      if (!e.on && behind >= EDGE_D && t - e.at > 8000) {
+      this.edgeSince[s] = behind >= EDGE_D ? (this.edgeSince[s] ?? t) : null;
+      this.escapeSince[s] = behind < ESCAPE_D ? (this.escapeSince[s] ?? t) : null;
+      if (!e.on && this.edgeSince[s] !== null && t - this.edgeSince[s]! >= EDGE_HOLD_MS && t - e.at > 4000) {
         e.on = true;
         e.ever = true;
         e.at = t;
         out.push({ kind: "edge", at: t, side: s });
-      } else if (e.on && behind < ESCAPE_D) {
+      } else if (e.on && this.escapeSince[s] !== null && t - this.escapeSince[s]! >= ESCAPE_HOLD_MS) {
         e.on = false;
         if (t - e.at > 1500) out.push({ kind: "escape", at: t, side: s });
       }
-      if (t >= KO_GRACE_SECONDS * 1000 && behind >= KO_THREAT_D && t - this.koThreatAt[s] > 10_000) {
+      if (t >= KO_GRACE_SECONDS * 1000 && behind >= KO_THREAT_D && t - this.koThreatAt[s] > 6000) {
         this.koThreatAt[s] = t;
         out.push({ kind: "koThreat", at: t, side: s });
       }
@@ -215,6 +233,169 @@ export class Story {
       out.push({ kind: "dominance", at: t, side: this.leader });
     }
     return out;
+  }
+
+
+  /** Record a coin's pull and start (or grow) a move once it has gone far enough within the window. */
+  private track(cid: string, t: number, zc: number) {
+    const h = (this.hist[cid] ??= []);
+    if (!h.length || h[h.length - 1].z !== zc) h.push({ t, z: zc });
+    // keep the pull the coin had when the window opened: a coin that sat still and then jumps is measured from there
+    while (h.length > 2 && t - h[1].t > MOVE_WINDOW_MS) h.shift();
+    const p = this.pending[cid];
+    if (p) {
+      if (p.up ? zc > p.peak : zc < p.peak) {
+        p.peak = zc;
+        p.grewAt = t;
+      } else if (Math.abs(zc - p.base) < Math.abs(p.peak - p.base) / 2) {
+        // it fell back: a flicker, not a pull (the move and its reversal both count)
+        this.direction(cid, p.crossedAt, p.up);
+        this.direction(cid, t, !p.up);
+        this.consume(cid, t, zc);
+      }
+      return;
+    }
+    let low = Infinity;
+    let high = -Infinity;
+    for (const x of h) {
+      if (x.z < low) low = x.z;
+      if (x.z > high) high = x.z;
+    }
+    if (zc - low >= MOVE.normal) this.pending[cid] = { up: true, base: low, peak: zc, crossedAt: t, grewAt: t };
+    else if (high - zc >= MOVE.normal) this.pending[cid] = { up: false, base: high, peak: zc, crossedAt: t, grewAt: t };
+    let rl = Infinity;
+    let rh = -Infinity;
+    for (const x of h) {
+      if (t - x.t > QUIET_WINDOW_MS) continue;
+      if (x.z < rl) rl = x.z;
+      if (x.z > rh) rh = x.z;
+    }
+    if (rh - rl >= MOVE.any) this.lastMoveAt = t;
+  }
+
+  private trackD(t: number, D: number) {
+    const h = this.dHist;
+    if (!h.length || h[h.length - 1].z !== D) h.push({ t, z: D });
+    while (h.length > 1 && t - h[0].t > QUIET_WINDOW_MS) h.shift();
+    let low = Infinity;
+    let high = -Infinity;
+    for (const x of h) {
+      if (x.z < low) low = x.z;
+      if (x.z > high) high = x.z;
+    }
+    if (high - low >= QUIET_D) this.lastMoveAt = t;
+  }
+
+  /** A new leader that has held long enough is called. */
+  private confirmLead(t: number): Moment[] {
+    const p = this.leadPending;
+    if (!p || t - p.at < LEAD_HOLD_MS) return [];
+    this.leadPending = null;
+    const want = p.side;
+    if (want === this.leader) return [];
+    if (!this.leader) {
+      this.leader = want;
+      this.leaderSince = t;
+      this.firstLeadAt = t;
+      return [{ kind: "lead", at: t, side: want, count: 0 }];
+    }
+    this.leadChanges++;
+    this.lastLeadChangeAt = t;
+    this.leader = want;
+    this.leaderSince = t;
+    const comeback = !this.comebackDone[want] && (this.edge[want].ever || this.worst[want] >= ESCAPE_D);
+    if (comeback) this.comebackDone[want] = true;
+    // a pull by one of the new leader's coins swung it: one call covers both (and no separate call for the pull)
+    const by = this.swingCoin(want, t);
+    if (by) this.consume(by, t);
+    return [{ kind: comeback ? "comeback" : "lead", at: t, side: want, count: this.leadChanges, coin: by }];
+  }
+
+  /** Moves that have stopped growing (or grown for long enough) become heave and slip calls. */
+  settle(t: number): Moment[] {
+    const out: Moment[] = [];
+    if (this.finished) return out;
+    out.push(...this.confirmLead(t));
+    for (const [cid, p] of Object.entries(this.pending)) {
+      if (!p) continue;
+      const size = Math.abs(p.peak - p.base);
+      if (p.settledAt === undefined) {
+        if (t - p.grewAt < MOVE_SETTLE_MS && t - p.crossedAt < MOVE_HOLD_MS && size < MOVE.monster) continue;
+        p.settledAt = t;
+      }
+      if (t - p.settledAt < (size >= MOVE.monster ? MONSTER_CONFIRM_MS : MOVE_CONFIRM_MS)) continue;
+      this.consume(cid, t, p.peak);
+      this.direction(cid, t, p.up);
+      if ((this.jitterUntil[cid] ?? 0) > t) continue;
+      if (t - (this.calledAt[cid] ?? -1e9) < COIN_CALL_GAP_MS) continue;
+      this.calledAt[cid] = t;
+      out.push(this.moveMoment(cid, t, p.up, size));
+    }
+    return out;
+  }
+
+  /** A coin that keeps changing direction is flickering: it's noise for a while, not news. */
+  private direction(cid: string, t: number, up: boolean) {
+    const d = (this.dirs[cid] ??= []).filter((x) => t - x.t <= MOVE_WINDOW_MS + 4000);
+    d.push({ t, up });
+    this.dirs[cid] = d;
+    let flips = 0;
+    for (let i = 1; i < d.length; i++) if (d[i].up !== d[i - 1].up) flips++;
+    if (flips >= JITTER_FLIPS) this.jitterUntil[cid] = t + JITTER_QUIET_MS;
+  }
+
+  /** A move is over: the next one is measured from here. */
+  private consume(cid: string, t: number, z = this.z[cid] ?? 0) {
+    this.pending[cid] = undefined;
+    this.hist[cid] = [{ t, z }];
+  }
+
+  /** The new leader's coin that pulled hardest in the last couple of seconds, if any pulled enough. */
+  private swingCoin(side: Side, t: number): string | undefined {
+    let best: string | undefined;
+    let bestUp: number = MOVE.normal;
+    for (const cid of this.team[side]) {
+      const h = this.hist[cid];
+      if (!h?.length || (this.jitterUntil[cid] ?? 0) > t) continue;
+      const from = h.find((x) => t - x.t <= 2500) ?? h[h.length - 1];
+      const up = (this.z[cid] ?? 0) - Math.min(from.z, ...h.filter((x) => t - x.t <= 2500).map((x) => x.z));
+      if (up >= bestUp) {
+        bestUp = up;
+        best = cid;
+      }
+    }
+    return best;
+  }
+
+  private moveMoment(id: string, t: number, up: boolean, dz: number): Moment {
+    const c = this.coins[id];
+    const size = dz >= MOVE.monster ? "monster" : dz >= MOVE.big ? "big" : "normal";
+    const first = !this.firstMove;
+    this.firstMove = true;
+    this.lastMoveAt = t;
+    let hot = false;
+    if (up) {
+      this.heaves[id] = (this.heaves[id] ?? 0) + 1;
+      hot = this.heaves[id] === 3;
+    }
+    const rescue = up && this.danger() === c.side;
+    const lm = this.lastMove[id];
+    const bounce = !!lm && lm.up !== up && t - lm.t <= 8000;
+    this.lastMove[id] = { t, up };
+    const tipped = !!this.tip && this.tip.coin === id && !this.tip.paid && size !== "normal";
+    if (tipped) this.tip!.paid = true;
+    if (up && c.blue && size !== "normal") this.blueHeaveAt = t;
+    return { kind: up ? "heave" : "slip", at: t, side: c.side, coin: id, size, first, hot, rescue, tipped, bounce };
+  }
+
+  /** A danger call never made it on air (the booth was busy until it went stale): call it again while it lasts. */
+  unsaid(kind: string, side: Side | undefined) {
+    if (!side) return;
+    if (kind === "edge" && this.edge[side].on) {
+      this.edge[side].on = false;
+      this.edge[side].at = -1e9;
+    }
+    if (kind === "koThreat") this.koThreatAt[side] = -1e9;
   }
 
   /**

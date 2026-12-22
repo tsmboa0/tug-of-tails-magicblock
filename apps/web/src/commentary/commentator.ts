@@ -85,7 +85,11 @@ export class Commentator {
       play: (item, starts) => this.played(item, starts),
       cut: (item, at, soft) => this.cutOff(item, at, soft),
       done: (item, at, cut) => this.done(item, at, cut),
-      expired: (item, at) => this.o.onTrace?.(at, item.moment, `expired: ${item.unit.id}`),
+      expired: (item, at) => {
+        this.o.onTrace?.(at, item.moment, `expired: ${item.unit.id}`);
+        // a danger call that never made it on air comes back while the danger lasts
+        if (item.moment.kind === "edge" || item.moment.kind === "koThreat") this.story?.unsaid(item.moment.kind, item.moment.side);
+      },
     });
   }
 
@@ -162,6 +166,8 @@ export class Commentator {
     if (t >= 0 && !s.finished) {
       const quiet = !this.booth.busy && !this.booth.queue.length && t - Math.max(this.booth.lastEnd, 0) >= 2500;
       for (const m of s.clock(t, quiet)) this.fire(m, t);
+      // coin moves are called once they settle, even when no new price arrives to trigger it
+      if (t >= 0) for (const m of s.settle(t)) this.fire(m, t);
       const quietFor = t - Math.max(this.booth.lastEnd, 0);
       const wait = t >= 45_000 ? SILENCE_LATE_MS : SILENCE_MS;
       if (t >= 2500 && t < 59_000 && !this.booth.busy && !this.booth.queue.length && quietFor >= wait && t - this.lastLullTry >= 400) {
@@ -273,7 +279,10 @@ export class Commentator {
     const cur = this.booth.cur;
     // Rick doesn't talk over his own question: Val answers first, unless it's a major moment
     const asking = this.booth.speakingAt(t) === "rick" && this.booth.nextWho(t) === "val";
-    if (!o.reply && u.pri > 0 && cur && cur.item.pri === 3 && action && !(asking && u.pri > 1)) {
+    // the mud's edge and a knockout threat also cut into Rick's own smaller calls: they can't wait their turn
+    const danger = m.kind === "edge" || m.kind === "koThreat" || m.kind === "comeback";
+    const cuttable = cur && (cur.item.pri === 3 || (danger && cur.item.pri >= 2));
+    if (!o.reply && u.pri > 0 && cur && cuttable && action && !(asking && u.pri > 1)) {
       const valTalking = this.booth.speakingAt(t) === "val";
       if (this.booth.turnLeft(t) <= 1200) {
         if (valTalking && this.booth.hasMoreAfter(t)) this.pickupPending = true;
