@@ -502,10 +502,6 @@ pub mod tug_arena {
             let vault = ctx.accounts.vault.as_mut().ok_or(TugError::BadVault)?;
             require_keys_eq!(vault.match_key, ctx.accounts.m.key(), TugError::BadVault);
             if vault.state == VAULT_OPEN {
-                let pa = ctx.accounts.player_a.as_ref().ok_or(TugError::WrongPlayer)?;
-                let pb = ctx.accounts.player_b.as_ref().ok_or(TugError::WrongPlayer)?;
-                require_keys_eq!(pa.key(), vault.player_a, TugError::WrongPlayer);
-                require_keys_eq!(pb.key(), vault.player_b, TugError::WrongPlayer);
                 let both_in = vault.a_in == 1 && vault.b_in == 1;
                 let pot = vault.stake * (vault.a_in as u64 + vault.b_in as u64);
                 if m.phase == PHASE_DONE && both_in && m.winner != WIN_DRAW {
@@ -516,8 +512,17 @@ pub mod tug_arena {
                     payout_b = vault.stake * vault.b_in as u64;
                 }
                 let vinfo = vault.to_account_info();
-                move_lamports(&vinfo, &pa.to_account_info(), payout_a)?;
-                move_lamports(&vinfo, &pb.to_account_info(), payout_b)?;
+                // only players who get money back need to be passed (a rival who never joined can't be)
+                if payout_a > 0 {
+                    let pa = ctx.accounts.player_a.as_ref().ok_or(TugError::WrongPlayer)?;
+                    require_keys_eq!(pa.key(), vault.player_a, TugError::WrongPlayer);
+                    move_lamports(&vinfo, &pa.to_account_info(), payout_a)?;
+                }
+                if payout_b > 0 {
+                    let pb = ctx.accounts.player_b.as_ref().ok_or(TugError::WrongPlayer)?;
+                    require_keys_eq!(pb.key(), vault.player_b, TugError::WrongPlayer);
+                    move_lamports(&vinfo, &pb.to_account_info(), payout_b)?;
+                }
                 if fee > 0 {
                     let t = ctx.accounts.treasury.as_ref().ok_or(TugError::BadArgs)?;
                     require_keys_eq!(t.key(), ctx.accounts.config.treasury, TugError::BadArgs);
@@ -561,11 +566,17 @@ pub mod tug_arena {
         let v = &mut ctx.accounts.vault;
         require!(v.state == VAULT_OPEN, TugError::BadVault);
         require!(now > v.deadline, TugError::NotExpired);
-        require_keys_eq!(ctx.accounts.player_a.key(), v.player_a, TugError::WrongPlayer);
-        require_keys_eq!(ctx.accounts.player_b.key(), v.player_b, TugError::WrongPlayer);
         let vinfo = v.to_account_info();
-        move_lamports(&vinfo, &ctx.accounts.player_a.to_account_info(), v.stake * v.a_in as u64)?;
-        move_lamports(&vinfo, &ctx.accounts.player_b.to_account_info(), v.stake * v.b_in as u64)?;
+        if v.a_in == 1 {
+            let pa = ctx.accounts.player_a.as_ref().ok_or(TugError::WrongPlayer)?;
+            require_keys_eq!(pa.key(), v.player_a, TugError::WrongPlayer);
+            move_lamports(&vinfo, &pa.to_account_info(), v.stake)?;
+        }
+        if v.b_in == 1 {
+            let pb = ctx.accounts.player_b.as_ref().ok_or(TugError::WrongPlayer)?;
+            require_keys_eq!(pb.key(), v.player_b, TugError::WrongPlayer);
+            move_lamports(&vinfo, &pb.to_account_info(), v.stake)?;
+        }
         v.state = VAULT_REFUNDED;
         Ok(())
     }
@@ -576,7 +587,6 @@ pub mod tug_arena {
 fn referee(loader: &AccountLoader<Match>, feeds: &[AccountInfo]) -> Result<()> {
     require!(feeds.len() == SLOTS, TugError::BadFeeds);
     let clock = Clock::get()?;
-    let now = clock.unix_timestamp;
     {
         // Once the match is over the crank may fire a few more times before `settle` cancels it.
         // Those ticks change nothing, so the final state stays exactly what the referee decided.
@@ -586,15 +596,24 @@ fn referee(loader: &AccountLoader<Match>, feeds: &[AccountInfo]) -> Result<()> {
         }
     }
     let mut m = loader.load_mut()?;
+    let mut prices = [None; SLOTS];
     for (i, f) in feeds.iter().enumerate() {
         require_keys_eq!(*f.key, m.feeds[i], TugError::BadFeeds);
+        prices[i] = read_price(f, clock.unix_timestamp);
     }
+    step(&mut m, &prices, clock.unix_timestamp, clock.slot);
+    Ok(())
+}
+
+/// One refereeing step on plain data (unit-tested below). `prices[i]` is `None` when feed `i`
+/// has no fresh price this tick; that coin's pull then stays where it was.
+pub fn step(m: &mut Match, prices: &[Option<i64>; SLOTS], now: i64, slot: u64) {
     match m.phase {
         PHASE_COUNTDOWN => {
             let mut all = true;
-            for (i, f) in feeds.iter().enumerate() {
-                match read_price(f, now) {
-                    Some(p) => m.price[i] = p,
+            for (i, p) in prices.iter().enumerate() {
+                match p {
+                    Some(p) => m.price[i] = *p,
                     None => all = false,
                 }
             }
@@ -606,36 +625,35 @@ fn referee(loader: &AccountLoader<Match>, feeds: &[AccountInfo]) -> Result<()> {
                     m.pull_b = 0;
                     m.d = 0;
                     m.start_at = now;
-                    m.start_slot = clock.slot;
+                    m.start_slot = slot;
                     m.phase = PHASE_LIVE;
                 } else if now >= m.start_at + START_GRACE {
                     m.phase = PHASE_VOID;
                     m.reason = REASON_NO_PRICES;
                     m.end_at = now;
-                    m.end_slot = clock.slot;
+                    m.end_slot = slot;
                 }
             }
         }
         PHASE_LIVE => {
-            for (i, f) in feeds.iter().enumerate() {
-                if let Some(p) = read_price(f, now) {
-                    m.price[i] = p;
-                    m.z[i] = z_of(p, m.base[i], m.sigma[i]);
+            for (i, p) in prices.iter().enumerate() {
+                if let Some(p) = p {
+                    m.price[i] = *p;
+                    m.z[i] = z_of(*p, m.base[i], m.sigma[i]);
                 }
             }
-            recompute(&mut m);
+            recompute(m);
             let elapsed = now - m.start_at;
             if elapsed >= MATCH_SECONDS {
-                finish(&mut m, REASON_TIME, now, clock.slot);
+                finish(m, REASON_TIME, now, slot);
             } else if m.d.abs() >= D_KO && elapsed >= KO_GRACE_SECONDS {
-                finish(&mut m, REASON_KO, now, clock.slot);
+                finish(m, REASON_KO, now, slot);
             }
         }
-        _ => {}
+        _ => return,
     }
     m.ticks = m.ticks.saturating_add(1);
-    m.last_tick_slot = clock.slot;
-    Ok(())
+    m.last_tick_slot = slot;
 }
 
 /// A coin's pull: its move since kick-off in units of its usual one-minute move, clamped.
@@ -1063,12 +1081,12 @@ pub struct Finalize<'info> {
 pub struct RefundExpired<'info> {
     #[account(mut, seeds = [VAULT_SEED, vault.match_key.as_ref()], bump = vault.bump)]
     pub vault: Account<'info, Vault>,
-    /// CHECK: checked against the vault
+    /// CHECK: checked against the vault (needed if A staked)
     #[account(mut)]
-    pub player_a: UncheckedAccount<'info>,
-    /// CHECK: checked against the vault
+    pub player_a: Option<UncheckedAccount<'info>>,
+    /// CHECK: checked against the vault (needed if B staked)
     #[account(mut)]
-    pub player_b: UncheckedAccount<'info>,
+    pub player_b: Option<UncheckedAccount<'info>>,
 }
 
 #[error_code]
@@ -1148,6 +1166,106 @@ mod tests {
                 assert_ne!(t[i], t[j]);
             }
         }
+    }
+
+    fn countdown(start_at: i64, sigma: u32) -> Match {
+        let mut m: Match = bytemuck::Zeroable::zeroed();
+        m.phase = PHASE_COUNTDOWN;
+        m.start_at = start_at;
+        m.sigma = [sigma; SLOTS];
+        m.winner = WIN_NONE;
+        m
+    }
+    const P: i64 = 1_000_000_000; // a price of 10.00000000
+
+    #[test]
+    fn kickoff_snapshots_prices_at_the_start() {
+        let mut m = countdown(100, 1_000);
+        step(&mut m, &[Some(P); SLOTS], 99, 1);
+        assert_eq!(m.phase, PHASE_COUNTDOWN);
+        assert_eq!(m.price[0], P);
+        step(&mut m, &[Some(P + 5); SLOTS], 100, 2);
+        assert_eq!(m.phase, PHASE_LIVE);
+        assert_eq!(m.base, [P + 5; SLOTS]);
+        assert_eq!((m.start_at, m.start_slot), (100, 2));
+    }
+
+    #[test]
+    fn missing_prices_delay_kickoff_then_call_it_off() {
+        let mut m = countdown(100, 1_000);
+        let mut prices = [Some(P); SLOTS];
+        prices[7] = None;
+        step(&mut m, &prices, 100, 1);
+        assert_eq!(m.phase, PHASE_COUNTDOWN); // waits for every coin
+        step(&mut m, &prices, 100 + START_GRACE - 1, 2);
+        assert_eq!(m.phase, PHASE_COUNTDOWN);
+        step(&mut m, &prices, 100 + START_GRACE, 3);
+        assert_eq!((m.phase, m.reason), (PHASE_VOID, REASON_NO_PRICES));
+    }
+
+    #[test]
+    fn no_knockout_inside_the_grace_period() {
+        let mut m = countdown(0, 1_000);
+        step(&mut m, &[Some(P); SLOTS], 0, 0);
+        // team A +1% (z clamps at +2.5 each → +12.5), team B flat: D = 12.5, way past D_KO
+        let mut up = [Some(P); SLOTS];
+        for p in up.iter_mut().take(TEAM_SIZE) {
+            *p = Some(P + P / 100);
+        }
+        step(&mut m, &up, KO_GRACE_SECONDS - 1, 1);
+        assert_eq!(m.phase, PHASE_LIVE);
+        assert_eq!(m.d, 5 * Z_CLAMP);
+        step(&mut m, &up, KO_GRACE_SECONDS, 2);
+        assert_eq!((m.phase, m.reason, m.winner), (PHASE_DONE, REASON_KO, WIN_A));
+        assert_eq!(m.end_at - m.start_at, KO_GRACE_SECONDS);
+    }
+
+    #[test]
+    fn knockout_needs_d_ko() {
+        let mut m = countdown(0, 1_000);
+        step(&mut m, &[Some(P); SLOTS], 0, 0);
+        // two coins at +2.5 and one at +0.4 = 5.4: just short of 5.5
+        let mut p = [Some(P); SLOTS];
+        p[5] = Some(P + P / 100);
+        p[6] = Some(P + P / 100);
+        p[7] = Some(P + P * 4 / 10_000);
+        step(&mut m, &p, 30, 1);
+        assert_eq!(m.d, -5_400_000);
+        assert_eq!(m.phase, PHASE_LIVE);
+        p[7] = Some(P + P * 5 / 10_000); // +0.5 → 5.5
+        step(&mut m, &p, 31, 2);
+        assert_eq!((m.phase, m.reason, m.winner), (PHASE_DONE, REASON_KO, WIN_B));
+        assert_eq!(m.mvp, 5); // first of the two biggest B pulls
+    }
+
+    #[test]
+    fn full_time_and_draws() {
+        let mut m = countdown(0, 1_000);
+        step(&mut m, &[Some(P); SLOTS], 0, 0);
+        let mut p = [Some(P); SLOTS];
+        p[0] = Some(P + P * 4 / 1_000_000); // +0.0004% on a 0.1% sigma = 0.004: under DRAW_EPS
+        step(&mut m, &p, MATCH_SECONDS - 1, 1);
+        assert_eq!(m.phase, PHASE_LIVE);
+        step(&mut m, &p, MATCH_SECONDS, 2);
+        assert_eq!((m.phase, m.reason, m.winner), (PHASE_DONE, REASON_TIME, WIN_DRAW));
+    }
+
+    #[test]
+    fn stale_prices_freeze_a_pull_and_done_is_final() {
+        let mut m = countdown(0, 1_000);
+        step(&mut m, &[Some(P); SLOTS], 0, 0);
+        let mut p = [Some(P); SLOTS];
+        p[2] = Some(P + P / 1_000); // +0.1% = 1.0
+        step(&mut m, &p, 5, 1);
+        assert_eq!(m.z[2], 1_000_000);
+        p[2] = None; // feed goes quiet: pull stays
+        step(&mut m, &p, 6, 2);
+        assert_eq!(m.z[2], 1_000_000);
+        step(&mut m, &p, 60, 3);
+        assert_eq!(m.phase, PHASE_DONE);
+        let snapshot = m;
+        step(&mut m, &[Some(P * 2); SLOTS], 61, 4);
+        assert_eq!(bytemuck::bytes_of(&m), bytemuck::bytes_of(&snapshot));
     }
 
     #[test]

@@ -210,14 +210,18 @@ export function callOffOpenIx(operator: PublicKey, m: PublicKey) {
   return ix([acc(operator, false, true), acc(m, true)], data("call_off_open"));
 }
 
-export function settleIx(payer: PublicKey, m: PublicKey) {
+/** `kickedOff`: whether the match ever started its crank. If not, there's no crank account on the
+ *  rollup to list (it would be an unwritable account), so the match fills the slot; the program
+ *  only looks at it when a crank exists. */
+export function settleIx(payer: PublicKey, m: PublicKey, kickedOff = true) {
   return ix(
-    [acc(payer, true, true), acc(m, true), acc(crankPda(m), true), acc(EPHEMERAL_VAULT, true), acc(HYDRA_EPHEMERAL), acc(MAGIC_PROGRAM), acc(MAGIC_CONTEXT, true)],
+    [acc(payer, true, true), acc(m, true), acc(kickedOff ? crankPda(m) : m, true), acc(EPHEMERAL_VAULT, true), acc(HYDRA_EPHEMERAL), acc(MAGIC_PROGRAM), acc(MAGIC_CONTEXT, true)],
     data("settle"),
   );
 }
 
-export function finalizeIx(payer: PublicKey, m: PublicKey, operator: PublicKey, stakes?: { playerA: PublicKey; playerB: PublicKey; treasury: PublicKey | null }) {
+/** `stakes`: pass each player who staked (null for one who never did, e.g. a rival who never joined). */
+export function finalizeIx(payer: PublicKey, m: PublicKey, operator: PublicKey, stakes?: { playerA: PublicKey | null; playerB: PublicKey | null; treasury: PublicKey | null }) {
   const none = acc(PROGRAM); // Anchor's placeholder for a missing optional account
   return ix(
     [
@@ -226,36 +230,54 @@ export function finalizeIx(payer: PublicKey, m: PublicKey, operator: PublicKey, 
       acc(operator, true),
       acc(configPda()),
       stakes ? acc(vaultPda(m), true) : none,
-      stakes ? acc(stakes.playerA, true) : none,
-      stakes ? acc(stakes.playerB, true) : none,
+      stakes?.playerA ? acc(stakes.playerA, true) : none,
+      stakes?.playerB ? acc(stakes.playerB, true) : none,
       stakes?.treasury ? acc(stakes.treasury, true) : none,
     ],
     data("finalize"),
   );
 }
 
-export function refundExpiredIx(m: PublicKey, playerA: PublicKey, playerB: PublicKey) {
-  return ix([acc(vaultPda(m), true), acc(playerA, true), acc(playerB, true)], data("refund_expired"));
+export function refundExpiredIx(m: PublicKey, playerA: PublicKey | null, playerB: PublicKey | null) {
+  const none = acc(PROGRAM);
+  return ix([acc(vaultPda(m), true), playerA ? acc(playerA, true) : none, playerB ? acc(playerB, true) : none], data("refund_expired"));
 }
 
 // ───────────── sending
 export const cu = (units: number) => ComputeBudgetProgram.setComputeUnitLimit({ units });
 export const cuPrice = (microLamports: number) => ComputeBudgetProgram.setComputeUnitPrice({ microLamports });
 
-/** Sign, send and wait for a transaction. Works the same on Solana and on a rollup (rollups are free). */
+/** Sign, send and wait for a transaction. Works the same on Solana and on a rollup (rollups are
+ *  free). The signed transaction is re-broadcast every couple of seconds until it lands or its
+ *  blockhash expires; devnet drops transactions now and then. */
 export async function send(conn: Connection, ixs: TransactionInstruction[], signers: Keypair[], o: { commitment?: Commitment; skipPreflight?: boolean; timeoutMs?: number } = {}) {
   const commitment = o.commitment ?? "confirmed";
   const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash(commitment);
   const tx = new Transaction({ feePayer: signers[0].publicKey, blockhash, lastValidBlockHeight }).add(...ixs);
   tx.sign(...signers);
-  const sig = await conn.sendRawTransaction(tx.serialize(), { skipPreflight: o.skipPreflight ?? false, preflightCommitment: commitment });
-  await waitForSignature(conn, sig, o.timeoutMs ?? 60_000, commitment);
+  const raw = tx.serialize();
+  const sig = await conn.sendRawTransaction(raw, { skipPreflight: o.skipPreflight ?? false, preflightCommitment: commitment });
+  let stop = false;
+  const rebroadcast = (async () => {
+    while (!stop) {
+      await new Promise((r) => setTimeout(r, 2000));
+      if (stop) break;
+      await conn.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 0 }).catch(() => {});
+    }
+  })();
+  try {
+    await waitForSignature(conn, sig, o.timeoutMs ?? 75_000, commitment, lastValidBlockHeight);
+  } finally {
+    stop = true;
+    void rebroadcast;
+  }
   return sig;
 }
 
-export async function waitForSignature(conn: Connection, sig: string, timeoutMs = 60_000, commitment: Commitment = "confirmed") {
+export async function waitForSignature(conn: Connection, sig: string, timeoutMs = 60_000, commitment: Commitment = "confirmed", lastValidBlockHeight?: number) {
   const end = Date.now() + timeoutMs;
   let delay = 120;
+  let checks = 0;
   while (Date.now() < end) {
     const st = (await conn.getSignatureStatuses([sig])).value[0];
     if (st?.err) {
@@ -264,6 +286,10 @@ export async function waitForSignature(conn: Connection, sig: string, timeoutMs 
       throw new Error(`transaction ${sig} failed: ${JSON.stringify(st.err)}\n${logs}`);
     }
     if (st && (st.confirmationStatus === "finalized" || st.confirmationStatus === commitment || (commitment === "processed" && st.confirmationStatus))) return;
+    if (lastValidBlockHeight !== undefined && ++checks % 8 === 0) {
+      const h = await conn.getBlockHeight(commitment).catch(() => 0);
+      if (h > lastValidBlockHeight) throw new Error(`transaction ${sig} expired before landing`);
+    }
     await new Promise((r) => setTimeout(r, delay));
     delay = Math.min(delay * 1.5, 1000);
   }
@@ -275,4 +301,67 @@ export function chainError(e: unknown): string {
   const s = String((e as { message?: string })?.message ?? e);
   const m = /Error Message: ([^.\n]+)/.exec(s) ?? /custom program error: (0x[0-9a-f]+)/.exec(s);
   return m ? m[1] : s.split("\n")[0].slice(0, 200);
+}
+
+// ───────────── recovery
+import { decodeMatch, type ChainMatch } from "@tug/shared";
+
+export interface Located {
+  where: "closed" | "solana" | "rollup";
+  rollup?: RollupId;
+  m?: ChainMatch;
+}
+
+/** Find a match: closed, on Solana, or delegated (and on which rollup). */
+export async function locate(base: Connection, rollups: Partial<Record<RollupId, Connection>>, m: PublicKey): Promise<Located> {
+  const info = await base.getAccountInfo(m, "confirmed");
+  if (!info) return { where: "closed" };
+  if (info.owner.equals(PROGRAM)) return { where: "solana", m: decodeMatch(info.data) };
+  for (const [id, conn] of Object.entries(rollups) as [RollupId, Connection][]) {
+    const a = await conn.getAccountInfo(m, "confirmed").catch(() => null);
+    if (a && a.owner.equals(PROGRAM) && a.data.length >= 1480) return { where: "rollup", rollup: id, m: decodeMatch(a.data) };
+  }
+  return { where: "rollup" };
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Drive a match to closed: call off whatever hasn't started, settle what's over, finalize on Solana
+ * (refunding or paying stakes). Live matches are left to finish. Returns what it did.
+ */
+export async function sweep(base: Connection, rollups: Partial<Record<RollupId, Connection>>, operator: Keypair, m: PublicKey, log: (s: string) => void = () => {}): Promise<string> {
+  let at = await locate(base, rollups, m);
+  if (at.where === "rollup") {
+    if (!at.m || !at.rollup) return "delegated, but no rollup has it";
+    const er = rollups[at.rollup]!;
+    const order = ["created", "joined", "drafting", "ready", "countdown", "live", "done", "void"];
+    if (order.indexOf(at.m.phase) < order.indexOf("live")) {
+      log(`calling off (${at.m.phase}) on ${at.rollup}`);
+      await send(er, [callOffIx(operator.publicKey, m)], [operator]);
+    } else if (at.m.phase === "live") {
+      return "live: leaving it to finish";
+    }
+    log(`settling on ${at.rollup}`);
+    await send(er, [settleIx(operator.publicKey, m, at.m.crank.some((b) => b !== 0))], [operator]);
+    const end = Date.now() + 90_000;
+    while (Date.now() < end) {
+      await sleep(600);
+      at = await locate(base, {}, m);
+      if (at.where === "solana") break;
+    }
+    if (at.where !== "solana") return "settled, still waiting for Solana";
+  }
+  if (at.where === "solana" && at.m) {
+    if (at.m.phase !== "done" && at.m.phase !== "void") {
+      log(`calling off on Solana (${at.m.phase})`);
+      await send(base, [callOffOpenIx(operator.publicKey, m)], [operator]);
+    }
+    const who = (k: Uint8Array, staked: boolean) => (staked && k.some((b) => b !== 0) ? new PublicKey(k) : null);
+    const stakes = at.m.stake > 0n ? { playerA: who(at.m.playerA, at.m.aIn), playerB: who(at.m.playerB, at.m.bIn), treasury: null } : undefined;
+    log("finalizing");
+    const sig = await send(base, [finalizeIx(operator.publicKey, m, new PublicKey(at.m.operator), stakes)], [operator]);
+    return `finalized ${sig}`;
+  }
+  return at.where;
 }
