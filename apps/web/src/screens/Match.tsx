@@ -117,6 +117,8 @@ export function MatchScreen({ id, director, mySide, spectator, replay, fromLink,
           const mineNow = msg.match.teams[mySide]?.tokens ?? [];
           const own = mineNow.length ? mineNow : picksFor(id);
           const phaseNow = msg.match.phase;
+          // the teams are named already: get Rick's opening lines downloading while the rival is drafted
+          if (phaseNow === "drafting" && !replay) void live.prepare(msg.match);
           void loadRoster().then((r) => {
             if (cur.current?.phase === phaseNow) director.setLineup(own.flatMap((t) => msg.match.tokens[t] ?? r.find((x) => x.id === t) ?? []), [], "idle", { left: animalOf(msg.match.teams[mySide]), right: "gecko" });
           });

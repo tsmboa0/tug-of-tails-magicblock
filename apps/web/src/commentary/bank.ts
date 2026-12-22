@@ -18,12 +18,9 @@ function add(id: string, base: Base, who: "rick" | "val", lines: (string | Turn[
 }
 
 // ───────────────────────────────────────────── before kickoff (VS screen + countdown, ~5.6 s)
-add("intro.open", { on: "intro", pri: 1, when: { sessionFirst: true }, energy: 2, invites: "intro.val" }, "rick", [
+// every match opens the same way: the welcome, then the two teams
+add("intro.open", { on: "intro", pri: 1, energy: 2, invites: "intro.val" }, "rick", [
   [R("[excited] Welcome to the mud pit!"), R("{A}…", 0.2), R("against {B}!", 0.1)],
-]);
-add("intro", { on: "intro", pri: 1, energy: 2, invites: "intro.val" }, "rick", [
-  [R("{A}…"), R("against {B}!", 0.1)],
-  [R("It's {A}…"), R("versus {B}!", 0.1)],
 ]);
 add("intro.challenger", { on: "challenger", pri: 1, energy: 2 }, "rick", [[R("[excited] We have a challenger!"), R("It's {B}…", 0.2)]]);
 

@@ -4,7 +4,7 @@
 import { TEAM_TONES, teamClip, type MatchResult, type MatchView, type Side } from "@tug/shared";
 import { sfx } from "../game/audio";
 import { BANK } from "./bank";
-import { Commentator } from "./commentator";
+import { Commentator, matchClips } from "./commentator";
 import { TEAM_NAMES, clipGroups, groupVoiced, lineClip } from "./names";
 import { VoicePlayer, type LiveClip } from "./player";
 import { apiUrl } from "../net/api";
@@ -85,6 +85,20 @@ export class LiveBooth {
   private now = -1e9;
   private gone = false;
 
+  private prepared = false;
+  /** Before the match is set (while the rival is being drafted): fetch the opening lines first, so
+   *  even a first-time visitor hears the welcome the moment the VS screen comes up. */
+  async prepare(view: MatchView) {
+    if (this.prepared || this.com) return;
+    this.prepared = true;
+    warmCommentary();
+    if (!(await voices.ready())) return;
+    const called = await callable(view);
+    if (this.gone || this.com) return;
+    const opening = (u: { on: string }) => u.on === "intro" || u.on === "intro.val" || u.on === "kickoff";
+    voices.prefetch(matchClips(BANK, [view.teams.A?.name ?? "", view.teams.B?.name ?? ""].filter(Boolean), called, [], opening), true);
+  }
+
   /** A new match; `t` is the commentary time now. Resolves once the voices' lengths are known. */
   async bind(view: MatchView, mySide: Side, t: number) {
     warmCommentary();
@@ -102,6 +116,7 @@ export class LiveBooth {
     });
     com.bind(view, mySide, Math.max(t, this.now), (n) => called.has(n));
     this.com = com;
+    voices.prefetch(com.clipsFor().slice(0, 40), true);
     voices.prefetch(com.clipsFor());
   }
 
@@ -145,16 +160,25 @@ async function liveVoice(name: string, tries = 4): Promise<Record<string, LiveCl
 }
 
 /** This match's team names Rick can call out by name: a "Team N" voiced ahead of time, or one the server voiced. */
+const nameLookups = new Map<string, Promise<boolean>>();
 async function callable(view: MatchView): Promise<Set<string>> {
   const out = new Set<string>();
   const names = [view.teams.A?.name, view.teams.B?.name].filter((n): n is string => !!n && !TEAM_NAMES[n]);
   await Promise.all(
     names.map(async (n) => {
       if (TEAM_TONES.every((t) => voices.has(teamClip(t, n)))) return void out.add(n);
-      const clips = await liveVoice(n);
-      if (!clips) return;
-      voices.addLive(clips);
-      if (TEAM_TONES.every((t) => voices.has(teamClip(t, n)))) out.add(n);
+      let look = nameLookups.get(n);
+      if (!look) {
+        look = liveVoice(n).then((clips) => {
+          if (!clips) return false;
+          voices.addLive(clips);
+          return TEAM_TONES.every((t) => voices.has(teamClip(t, n)));
+        });
+        nameLookups.set(n, look);
+        // a name that isn't voiced yet may be by the next match
+        void look.then((ok) => !ok && nameLookups.delete(n));
+      }
+      if (await look) out.add(n);
     }),
   );
   return out;

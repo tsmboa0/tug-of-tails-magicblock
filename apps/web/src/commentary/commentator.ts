@@ -150,7 +150,8 @@ export class Commentator {
   update(t: number) {
     const s = this.story;
     if (!s || this.closed) return;
-    if (!this.introDone && t >= -5400) {
+    // the VS screen comes up about 6 s before kick-off (the on-chain countdown): Rick opens with it
+    if (!this.introDone && t >= -6500) {
       this.introDone = true;
       this.fire({ kind: "intro", at: t }, t);
     }
@@ -406,24 +407,7 @@ export class Commentator {
   clipsFor(): string[] {
     const s = this.story;
     if (!s) return [];
-    const names = [...new Set([s.names.A, s.names.B])];
-    const ids: string[] = [];
-    const first = (on: MomentKind) => ["intro", "intro.val", "kickoff", "heave", "slip", "lead"].includes(on);
-    for (const u of [...this.bank].sort((a, b) => Number(first(b.on)) - Number(first(a.on)))) {
-      for (const g of clipGroups(u.turns)) {
-        const t = u.turns[g[0]];
-        const energy = u.energy ?? (t.who === "rick" ? 2 : 1);
-        const raw = g.map((k) => u.turns[k].text).join(" ");
-        const slot = TEAM_SLOT.exec(raw)?.[1];
-        for (const n of slot ? names : [""]) {
-          const parts = slot && this.calls.has(n) ? teamParts(raw) : null;
-          if (parts) for (const p of parts) ids.push("slot" in p ? teamClip(p.tone, n) : lineClip(t.who, energy, p.voiced));
-          else ids.push(lineClip(t.who, energy, groupVoiced(u.turns, g, slot ? { [slot]: n } : {})));
-        }
-        if (t.coin) for (const c of Object.keys(s.coins)) ids.push(nameClip(t.who, t.coin, c));
-      }
-    }
-    return [...new Set(ids)];
+    return matchClips(this.bank, [s.names.A, s.names.B], this.calls, Object.keys(s.coins));
   }
 
   private played(item: Item, starts: number[]) {
@@ -475,4 +459,27 @@ export class Commentator {
     for (const id of this.mem.used) h.used[id] = h.matches;
     this.o.history.save(h);
   }
+}
+
+/** Every clip a match with these team names (and coins) can use, the opening ones first.
+ *  `calls`: team names Rick reads from their own clips (typed names and "Team N"). */
+export function matchClips(bank: readonly Unit[], teamNames: string[], calls: Set<string>, coins: string[], only?: (u: Unit) => boolean): string[] {
+  const names = [...new Set(teamNames)];
+  const ids: string[] = [];
+  const first = (on: MomentKind) => ["intro", "intro.val", "kickoff", "heave", "slip", "lead"].includes(on);
+  for (const u of [...bank].filter((x) => !only || only(x)).sort((a, b) => Number(first(b.on)) - Number(first(a.on)))) {
+    for (const g of clipGroups(u.turns)) {
+      const t = u.turns[g[0]];
+      const energy = u.energy ?? (t.who === "rick" ? 2 : 1);
+      const raw = g.map((k) => u.turns[k].text).join(" ");
+      const slot = TEAM_SLOT.exec(raw)?.[1];
+      for (const n of slot ? names : [""]) {
+        const parts = slot && calls.has(n) ? teamParts(raw) : null;
+        if (parts) for (const p of parts) ids.push("slot" in p ? teamClip(p.tone, n) : lineClip(t.who, energy, p.voiced));
+        else ids.push(lineClip(t.who, energy, groupVoiced(u.turns, g, slot ? { [slot]: n } : {})));
+      }
+      if (t.coin) for (const c of coins) ids.push(nameClip(t.who, t.coin, c));
+    }
+  }
+  return [...new Set(ids)];
 }

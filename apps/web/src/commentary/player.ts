@@ -185,10 +185,17 @@ export class VoicePlayer {
   }
   clipGap = (id: string) => this.manifest?.clips[id]?.[1];
 
-  /** Downloads these clips in the background, in this order, ahead of need. */
-  prefetch(ids: string[]) {
-    const known = new Set(this.wanted);
-    for (const id of ids) if (!known.has(id) && !this.bytes.has(id) && this.has(id)) this.wanted.push(id);
+  /** Downloads these clips in the background, in this order, ahead of need. `urgent` puts them at the
+   *  front of the queue (the match's opening lines, while the generic ones are still downloading). */
+  prefetch(ids: string[], urgent = false) {
+    const fresh = ids.filter((id) => !this.bytes.has(id) && this.has(id));
+    if (urgent) {
+      const front = new Set(fresh);
+      this.wanted = [...fresh, ...this.wanted.filter((id) => !front.has(id))];
+    } else {
+      const known = new Set(this.wanted);
+      for (const id of fresh) if (!known.has(id)) this.wanted.push(id);
+    }
     this.pump();
   }
 
