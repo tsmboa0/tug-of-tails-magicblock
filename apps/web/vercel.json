@@ -5,17 +5,42 @@
   "buildCommand": "vite build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/s/:id", "destination": "https://tug-api.tellanalytics.xyz/s/:id" },
-    { "source": "/((?!assets/|commentary/|favicon\\.svg|og\\.jpg).*)", "destination": "/index.html" }
+    {
+      "source": "/s/:id",
+      "destination": "https://tug-mb-api.tellanalytics.xyz/s/:id"
+    },
+    {
+      "source": "/((?!assets/|commentary/|coins/|favicon\\.svg|og\\.jpg).*)",
+      "destination": "/index.html"
+    }
   ],
   "headers": [
     {
       "source": "/commentary/(.*)\\.m4a",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
     },
     {
       "source": "/commentary/manifest.json",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/coins/(.*)\\.png",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        }
+      ]
     }
   ]
 }
