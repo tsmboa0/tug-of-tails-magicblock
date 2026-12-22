@@ -1,4 +1,4 @@
-// Local simulated price feed: random-walk ticks every 5–8 s per token, like the CoinGecko stream.
+// Local simulated price feed: random-walk ticks every 5–8 s per token, for offline dev.
 import { zOf, teamPull, ropeOf, D_KO } from "@tug/shared";
 
 export interface SimToken {

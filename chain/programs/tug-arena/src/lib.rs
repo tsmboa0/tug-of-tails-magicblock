@@ -9,7 +9,7 @@
 //!   * when the match ends, the final state is committed back to Solana and undelegated, and
 //!     `finalize` pays out any stakes from a vault that never leaves Solana.
 //!
-//! Scoring is the same as the original game: each coin's pull is its move since kick-off divided by
+//! Scoring: each coin's pull is its move since kick-off divided by
 //! its usual one-minute move (sigma), clamped to ±2.5; D = team A's pulls − team B's pulls; a knockout
 //! needs |D| ≥ 5.5 after the first 15 seconds; otherwise the match ends at 60 seconds and |D| < 0.05
 //! is a draw. Pulls are fixed-point micro-units (1.0 = 1_000_000).
@@ -46,7 +46,7 @@ const PROGRAM_IDENTITY: Pubkey = program_identity_pubkey(&crate::ID);
 /// `#[vrf_callback]` evaluates it at runtime, which burns the callback's whole compute budget.
 const VRF_CALLBACK_IDENTITY: Pubkey = Pubkey::new_from_array(scoped_vrf_identity_const(&crate::ID).0);
 
-// ───────────── rules (same numbers as the original game)
+// ───────────── rules
 pub const TEAM_SIZE: usize = 5;
 pub const SLOTS: usize = 10;
 pub const MATCH_SECONDS: i64 = 60;

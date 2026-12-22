@@ -7,16 +7,16 @@ import { SimFeed } from "./game/sim";
 import { MATCH_SECONDS, fmtPct } from "@tug/shared";
 
 export const DEV_TOKENS = [
-  { id: "solana", symbol: "sol", image: "https://coin-images.coingecko.com/coins/images/4128/large/solana.png", mcap: 32.6e9, price: 54.78, sigma1m: 0.00087 },
-  { id: "bonk", symbol: "bonk", image: "https://coin-images.coingecko.com/coins/images/28600/large/bonk.jpg", mcap: 154e6, price: 1.76e-6, sigma1m: 0.00082 },
-  { id: "jupiter-exchange-solana", symbol: "jup", image: "https://coin-images.coingecko.com/coins/images/34188/large/jup.png", mcap: 597e6, price: 0.1799, sigma1m: 0.00114 },
-  { id: "dogwifcoin", symbol: "wif", image: "https://coin-images.coingecko.com/coins/images/33566/large/dogwifhat.jpg", mcap: 102e6, price: 0.1024, sigma1m: 0.00109 },
-  { id: "render-token", symbol: "render", image: "https://coin-images.coingecko.com/coins/images/11636/large/rndr.png", mcap: 537e6, price: 0.9655, sigma1m: 0.00089 },
-  { id: "official-trump", symbol: "trump", image: "https://coin-images.coingecko.com/coins/images/53746/large/trump.png", mcap: 232e6, price: 0.718, sigma1m: 0.00142 },
-  { id: "pudgy-penguins", symbol: "pengu", image: "https://coin-images.coingecko.com/coins/images/52622/large/PUDGY_PENGUINS_PENGU_PFP.png", mcap: 184e6, price: 0.00293, sigma1m: 0.00113 },
-  { id: "coinbase-wrapped-btc", symbol: "cbbtc", image: "https://coin-images.coingecko.com/coins/images/40143/large/cbbtc.webp", mcap: 4.67e9, price: 43665, sigma1m: 0.0009 },
-  { id: "popcat", symbol: "popcat", image: "https://coin-images.coingecko.com/coins/images/33760/large/image.jpg", mcap: 21.7e6, price: 0.0222, sigma1m: 0.00118 },
-  { id: "fartcoin", symbol: "fartcoin", image: "https://coin-images.coingecko.com/coins/images/50891/large/fart.jpg", mcap: 53e6, price: 0.0529, sigma1m: 0.00128 },
+  { id: "sol", symbol: "sol", image: "/coins/sol.png", mcap: 32.6e9, price: 54.78, sigma1m: 0.00087 },
+  { id: "bonk", symbol: "bonk", image: "/coins/bonk.png", mcap: 154e6, price: 1.76e-6, sigma1m: 0.00082 },
+  { id: "jup", symbol: "jup", image: "/coins/jup.png", mcap: 597e6, price: 0.1799, sigma1m: 0.00114 },
+  { id: "wif", symbol: "wif", image: "/coins/wif.png", mcap: 102e6, price: 0.1024, sigma1m: 0.00109 },
+  { id: "render", symbol: "render", image: "/coins/render.png", mcap: 537e6, price: 0.9655, sigma1m: 0.00089 },
+  { id: "trump", symbol: "trump", image: "/coins/trump.png", mcap: 232e6, price: 0.718, sigma1m: 0.00142 },
+  { id: "pengu", symbol: "pengu", image: "/coins/pengu.png", mcap: 184e6, price: 0.00293, sigma1m: 0.00113 },
+  { id: "btc", symbol: "btc", image: "/coins/btc.png", mcap: 4.67e9, price: 43665, sigma1m: 0.0009 },
+  { id: "popcat", symbol: "popcat", image: "/coins/popcat.png", mcap: 21.7e6, price: 0.0222, sigma1m: 0.00118 },
+  { id: "fartcoin", symbol: "fartcoin", image: "/coins/fartcoin.png", mcap: 53e6, price: 0.0529, sigma1m: 0.00128 },
 ];
 
 export function scaleForMcap(mcap: number) {

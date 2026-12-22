@@ -1,5 +1,5 @@
 // Coin logos bundled with the web app (apps/web/public/coins/<id>.png), read from disk for the
-// server-rendered X cards. No image proxy, no CoinGecko.
+// server-rendered X cards.
 import fs from "node:fs";
 import path from "node:path";
 

@@ -1,4 +1,4 @@
-// Match engine, MagicBlock edition. The server no longer referees: every match is an account of the
+// Match engine. The server doesn't referee: every match is an account of the
 // tug-arena program, delegated to a MagicBlock Ephemeral Rollup, where a Hydra crank reads the
 // pricing oracle and moves the rope on-chain. This engine creates matches, watches the account on the
 // rollup (websocket), turns it into the MatchView the web app already understands, and once the

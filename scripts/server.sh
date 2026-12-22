@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Operate the Tug of Tails MagicBlock-edition server from your Mac (pm2 process `tug-mb` in ~/tug-mb,
-# port 8798). The original game's `tug` process is never touched.
+# Operate the Tug of Tails server from your Mac (pm2 process `tug-mb` in ~/tug-mb, port 8798).
+# The box also runs another app as `tug` (port 8797): this script never touches it.
 #   scripts/server.sh deploy     upload code + env + operator key, install, (re)start pm2
 #   scripts/server.sh status     pm2 process list + health
 #   scripts/server.sh logs       follow the game server logs

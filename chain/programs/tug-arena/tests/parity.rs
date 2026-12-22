@@ -1,5 +1,5 @@
-//! Replays matches recorded by the original (server-refereed) game through the on-chain referee.
-//! Same prices, same sigmas: the on-chain integer maths must reach the same results.
+//! Replays recorded real-price matches, scored by a reference TypeScript implementation of the rules,
+//! through the on-chain referee. Same prices, same sigmas: the integer maths must reach the same results.
 use serde::Deserialize;
 use ::tug_arena::{step, Match, MATCH_SECONDS, PHASE_COUNTDOWN, PHASE_LIVE, REASON_KO, REASON_TIME, SLOTS, WIN_A, WIN_B, WIN_NONE};
 

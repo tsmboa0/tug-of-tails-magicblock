@@ -1,17 +1,17 @@
-# Tug of Tails · MagicBlock edition 🦎🪢
+# Tug of Tails 🦎🪢
 
 **Pick five coins. The oracle pulls the rope. The chain referees.**
 
 Tug of Tails is a 60-second tug of war where every animal on your team is a live crypto price. You draft five coins, a CPU rival (or a friend) drafts five, and the market decides who pulls harder. A coin that ticks up heaves the rope; one that dips slips. Drag the other team into the mud and it's a knockout.
 
-This edition moves the whole game on-chain with **MagicBlock**:
+Every match is played and refereed on-chain with **MagicBlock**:
 
-- **Ephemeral Rollups** — every match is an account delegated to a MagicBlock rollup, refereed there in real time, then committed back to Solana.
-- **Hydra cranks** — the referee runs on-chain about 5 times a second, with no server sending the ticks.
-- **Real-time Pricing Oracle** — each tick reads the ten coins' prices straight from MagicBlock's Pyth Lazer feeds, on the rollup.
-- **VRF** — the CPU rival drafts its team with MagicBlock VRF; the randomness is stored on the match as proof.
+- **Ephemeral Rollups**: each match is an account delegated to a MagicBlock rollup, refereed there in real time, then committed back to Solana.
+- **Hydra cranks**: the referee runs on-chain about five times a second. No server sends the ticks.
+- **Real-time Pricing Oracle**: every tick reads the ten coins' prices straight from MagicBlock's Pyth Lazer feeds, on the rollup.
+- **VRF**: the CPU rival drafts its team with MagicBlock VRF, and the randomness is stored on the match as proof.
 
-There's no CoinGecko and no off-chain referee: the browser reads the match account straight off the rollup and animates the program's own numbers.
+The browser reads the match account straight off the rollup, so the rope you watch moves on the program's own numbers.
 
 ![Live match: the rope moves on the rollup's own numbers](docs/screenshots/match.jpg)
 
@@ -21,7 +21,14 @@ There's no CoinGecko and no off-chain referee: the browser reads the match accou
 | **VS** | **Result, with every step on the explorer** |
 | ![VS screen](docs/screenshots/vs.jpg) | ![Result card](docs/screenshots/result.jpg) |
 
----
+## Playing
+
+1. **Pick five.** Choose five coins from 113 live oracle feeds, from BTC and ETH to BONK and FARTCOIN, and pick your animal: geckos, dogs, cats or frogs.
+2. **Meet your rival.** A CPU persona drafts with MagicBlock VRF, or a friend locks in their five from a challenge link. Your picks stay sealed until they do.
+3. **Pull.** For 60 seconds the oracle moves the rope. Each coin pulls by how far it has moved since kick-off, measured against how much it usually moves in a minute, so a blue chip that wakes up pulls as hard as a memecoin doing its usual dance.
+4. **Into the mud.** The side with the rope at the whistle wins. After the first 15 seconds, a big enough lead drags the losers in early.
+
+Free to play with no wallet (the game pays devnet fees). You can also stake devnet SOL against the house. Two voiced commentators call the match live, and every result gets a share card for X and a replay.
 
 ## How a match runs
 
@@ -44,11 +51,11 @@ There's no CoinGecko and no off-chain referee: the browser reads the match accou
    emit MatchFinal, close the account
 ```
 
-The match account is zero-copy with a fixed layout ([`packages/shared/src/arena.ts`](packages/shared/src/arena.ts) decodes it without any Solana library), so the server and the browser read it the same way.
+The match account is zero-copy with a fixed layout. [`packages/shared/src/arena.ts`](packages/shared/src/arena.ts) decodes it without any Solana library, so the server and the browser read it the same way.
 
 ## The program: `tug-arena`
 
-Devnet program id: [`B1rzno1EYpnfXQr3Hv1s7x5rjodVYmkB4RFZhKm9E8rg`](https://explorer.solana.com/address/B1rzno1EYpnfXQr3Hv1s7x5rjodVYmkB4RFZhKm9E8rg?cluster=devnet) · source: [`chain/programs/tug-arena/src/lib.rs`](chain/programs/tug-arena/src/lib.rs) · Anchor 1.0.2, `ephemeral-rollups-sdk` (anchor, crank, vrf)
+Devnet program id: [`B1rzno1EYpnfXQr3Hv1s7x5rjodVYmkB4RFZhKm9E8rg`](https://explorer.solana.com/address/B1rzno1EYpnfXQr3Hv1s7x5rjodVYmkB4RFZhKm9E8rg?cluster=devnet). Source: [`chain/programs/tug-arena/src/lib.rs`](chain/programs/tug-arena/src/lib.rs), built with Anchor 1.0.2 and `ephemeral-rollups-sdk` (anchor, crank, vrf).
 
 | Where | Instruction | What it does |
 | --- | --- | --- |
@@ -59,25 +66,32 @@ Devnet program id: [`B1rzno1EYpnfXQr3Hv1s7x5rjodVYmkB4RFZhKm9E8rg`](https://expl
 | Rollup | `request_cpu_team` → `cpu_team_callback` | MagicBlock VRF (high-priority, scoped identity) drafts the CPU's five with a partial Fisher–Yates over the shortlist. |
 | Rollup | `kickoff` | Verifies the ten oracle accounts (PDAs of the feed ids), sets kick-off a few seconds out, creates the Hydra crank. |
 | Rollup | `tick` | The referee step. Only the match's own crank may call it (`require_hydra_crank`). |
-| Rollup | `operator_tick` | The same step sent by the server, a fallback if the crank ever stalls. It can't change anything the oracle doesn't say. |
-| Rollup | `call_off` | Calls off a match that hasn't started (e.g. a VRF answer that never came). Live matches can't be. |
-| Rollup | `settle` | Anyone: once over, cancels the crank and commits + undelegates the final state. |
-| Solana | `finalize` | Anyone: pays out stakes (or refunds on draws and call-offs), emits `MatchFinal`, closes the account. |
+| Rollup | `operator_tick` | The same step sent by the server, as a fallback if the crank ever stalls. It can't change anything the oracle doesn't say. |
+| Rollup | `call_off` | Calls off a match that hasn't started (e.g. a VRF answer that never came). Live matches can't be called off. |
+| Rollup | `settle` | Anyone: once the match is over, cancels the crank and commits + undelegates the final state. |
+| Solana | `finalize` | Anyone: pays out stakes (or refunds draws and call-offs), emits `MatchFinal`, closes the account. |
 | Solana | `refund_expired` | Safety valve: if a staked match is never finalized, anyone can refund both players after 30 minutes. |
 
-Scoring is the original game's, in integer maths: a coin's pull is its move since kick-off divided by its usual one-minute move (sigma), clamped to ±2.5; a knockout needs |D| ≥ 5.5 after 15 seconds; |D| < 0.05 at full time is a draw.
+Scoring is integer maths on-chain. A coin's pull is its move since kick-off divided by its usual one-minute move (sigma), clamped to ±2.5. A knockout needs |D| ≥ 5.5 after 15 seconds, and |D| < 0.05 at full time is a draw.
 
 ## Coins and prices
 
-The roster is every coin MagicBlock's pricing oracle serves — 125 Pyth Lazer feeds — minus stablecoins, feeds that have stopped, and four whose prices tick in steps too coarse to pull smoothly: **113 coins**, from BTC and ETH to BONK, WIF and FARTCOIN ([`packages/shared/src/coins.ts`](packages/shared/src/coins.ts)). Logos are bundled with the app.
+The roster is every coin MagicBlock's pricing oracle serves (125 Pyth Lazer feeds), minus stablecoins, feeds that have stopped, and four whose prices tick in steps too coarse to pull smoothly. That leaves **113 coins** ([`packages/shared/src/coins.ts`](packages/shared/src/coins.ts)). Logos are bundled with the app.
 
 Each coin's usual one-minute move (sigma) comes from the server's own recording of oracle prices ([`apps/server/src/oracle.ts`](apps/server/src/oracle.ts)): the standard deviation of its recorded one-minute returns, with a per-tier default until enough history exists. The same recording gives the draft screen its 1h/24h change and sparklines. Sigma is fixed on-chain when the match is created.
 
 ## Testing
 
-- **Rust unit tests** (`cd chain && cargo test -p tug-arena`): the referee step (kick-off snapshot, missing prices, the grace period, D_KO, draws, frozen pulls, final state), pull maths, MVP rules, the VRF draft, oracle addresses.
-- **Parity test**: matches recorded by the original server-refereed game are replayed through the on-chain referee; all reach the same winner and finish.
-- **Devnet end to end** (`apps/server/scripts/e2e-arena.ts`): a full match on devnet + the rollup with every step checked — the VRF draft is re-derived in TypeScript, every pull is recomputed, and the Solana copy must equal the rollup's final state. Flags: `--stake` (payouts), `--pvp` (commit-reveal, including a fake reveal that must be refused), `--optick` (fallback ticks, a stranger's tick refused), `--ko`.
+- **Rust unit tests** (`cd chain && cargo test -p tug-arena`) cover:
+  - the referee step: kick-off snapshot, missing prices, the grace period, D_KO, draws, frozen pulls, final state;
+  - pull maths, MVP rules, the VRF draft and oracle addresses.
+- **Parity test**: recorded real-price matches, scored by a reference TypeScript implementation of the rules, are replayed through the on-chain referee. Every winner and finish matches, including four knockouts.
+- **Devnet end to end** (`apps/server/scripts/e2e-arena.ts`) plays a full match on devnet and the rollup, checking every step:
+  - the VRF draft is re-derived in TypeScript;
+  - every pull is recomputed;
+  - the Solana copy must equal the rollup's final state.
+
+  Flags: `--stake` (payouts), `--pvp` (commit-reveal, including a fake reveal that must be refused), `--optick` (fallback ticks, and a stranger's tick refused), `--ko`.
 - **Through the game server** (`api-e2e.ts`, `api-stake.ts`): CPU, PvP and staked matches over the HTTP API and websocket, the way the web app plays them.
 
 ## Running it
@@ -102,9 +116,7 @@ cd ../apps/server && node scripts/deploy-program.mjs ../../chain/target/deploy/t
 | --- | --- |
 | `chain/programs/tug-arena` | The on-chain program, its unit tests and the parity test |
 | `apps/server` | Creates matches on-chain, follows them on the rollup, records oracle prices, share cards, team-name voices |
-| `apps/server/src/arena.ts` | Client for every instruction, both layers; `sweep()` drives any match to closed |
+| `apps/server/src/arena.ts` | Client for every instruction on both layers; `sweep()` drives any match to closed |
 | `apps/web` | The game (React + a procedural SVG arena); `src/net/rollup.ts` reads the match off the rollup |
 | `packages/shared` | Rules, types, the coin table and the match-account decoder |
 | `commentary` | Rick and Val, the commentators (ElevenLabs voices, generated ahead of time) |
-
-Built on the original [Tug of Tails](https://github.com/tsmboa0/tug-of-tails) (CoinGecko edition), which referees on a server; this edition puts the referee on-chain.

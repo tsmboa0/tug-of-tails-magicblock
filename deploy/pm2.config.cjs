@@ -1,6 +1,6 @@
-// pm2 process for the Tug of Tails MagicBlock edition (run from ~/tug-mb/app on the VPS).
-// It only listens on localhost; the Cloudflare tunnel publishes it. The original game's `tug`
-// process (port 8797, ~/tug) is separate and untouched.
+// pm2 process for the Tug of Tails server (run from ~/tug-mb/app on the VPS).
+// It only listens on localhost; the Cloudflare tunnel publishes it. The box also runs another app
+// as `tug` on port 8797 (~/tug): different name, port and folder, never touched from here.
 module.exports = {
   apps: [
     {

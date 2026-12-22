@@ -8,9 +8,9 @@
 
 Watching charts is crypto's biggest spectator sport: everyone has a coin they're sure will move next, and nothing to do with that hunch for the next sixty seconds. Tug of Tails turns it into a game. Pick five coins from 113 live feeds; each becomes a gecko, dog, cat or frog on your team. For one minute, every price tick makes its animal heave or slip, and the side that drags the other into the mud wins.
 
-A game that moves five times a second can't be refereed on Solana's base layer, so until now it ran on a server you had to trust. On MagicBlock it doesn't. Each match is an account delegated to an Ephemeral Rollup. A Hydra crank runs the referee on-chain about every 200 ms; every tick reads the ten coins straight from MagicBlock's real-time Pyth oracle and scores each pull. The CPU rival drafts its team with MagicBlock VRF. When the whistle goes, the final state is committed back to Solana, and staked matches pay out from a vault that never leaves Solana. The browser reads the match straight off the rollup, so the rope you watch is the program's own numbers.
+A game that moves five times a second can't be refereed on Solana's base layer, and refereeing it on a server means trusting the server. On MagicBlock it needs neither. Each match is an account delegated to an Ephemeral Rollup. A Hydra crank runs the referee on-chain about every 200 ms; every tick reads the ten coins straight from MagicBlock's real-time Pyth oracle and scores each pull. The CPU rival drafts its team with MagicBlock VRF. When the whistle goes, the final state is committed back to Solana, and staked matches pay out from a vault that never leaves Solana. The browser reads the match straight off the rollup, so the rope you watch is the program's own numbers.
 
-Free to play with no wallet (the game pays devnet fees), challenge a friend with sealed commit-reveal picks, or stake devnet SOL against the house. Live commentary, X share cards and replays carry over from the original game.
+Free to play with no wallet (the game pays devnet fees), challenge a friend with sealed commit-reveal picks, or stake devnet SOL against the house. Two voiced commentators call every match live, and every result gets an X share card and a replay.
 
 **Categories:** Gaming · Consumer · Entertainment Finance
 

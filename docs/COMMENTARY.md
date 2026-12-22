@@ -130,7 +130,7 @@ Sticky Fingers (BONK, WIF, PENGU, MOODENG, PUMP) against the computer's Steady S
 | VS | VAL | Five memecoins against five blue chips. Chaos versus a spreadsheet. | Matchup analysis from the picks |
 | VS | RICK | *(laughs)* My kind of tug. | A reaction, in the same take |
 | 0:01 | RICK | And we're under way! | Kickoff |
-| 0:06 | VAL | Keep an eye on WIF. It's been jumpy all day. | A tip, from CoinGecko's 1h and 24h data |
+| 0:06 | VAL | Keep an eye on WIF. It's been jumpy all day. | A tip, from the coin's recorded 1h and 24h change |
 | 0:09 | RICK | BONK! First big heave of the match! | First move |
 | 0:15 | VAL | Here's what people miss, Rick: one percent on SOL counts for more than one percent on BONK. It's not the size of the move— | Analysis in a quiet spell |
 | 0:19 | RICK | Sorry, Val! SOL! Monster pull from Stella! | A major moment cuts in |
@@ -183,7 +183,7 @@ Each topic has conditions, so Val only says what is true at that moment:
   - Momo's trend-chasing
   - Contra Cleo's dip-buying
   - Rando Rex's tail-picking
-- **CoinGecko facts:** a coin that was up or down a lot over 24 hours, a quiet coin, or the biggest and smallest coins on the field.
+- **Price facts:** a coin that was up or down a lot over 24 hours, a quiet coin, or the biggest and smallest coins on the field.
 - **Tips:** early on, the coin with the biggest recent swings. The tip pays off or flops later in the match.
 - **Who's carrying:** the coin pulling hardest for the leading team.
 - **Banter,** rarely: geckos, mud, Rick and BONK.
@@ -261,7 +261,7 @@ A `{team}` slot is filled in when the voices are generated, making one complete 
 - **Coins.** Each coin's name is its own short clip, voiced three ways: Rick excited ("BONK!"), Rick dismayed ("Bonk…") and Val calm ("Bonk."). It opens the line, with a natural beat before the rest: "BONK! What a heave!", "Pengu. Take a bow." EA voices its 20,000 player names the same way, in tones for each situation.
   - Why not full sentences per coin: with 71 coins that would cost about 30k characters on its own. Name clips cost under 2k, which fits your credits, and since the name ends on its own beat the join isn't audible.
 - **New coins.** When a coin joins the roster, `pnpm commentary:coins` adds it to the pronunciation sheet (marked for a check) and one command voices its three name clips. Until then, the game simply skips lines that need that coin's name.
-- **Coin types.** Each coin's type (memecoin, blue chip, DeFi, AI and so on) comes from CoinGecko's categories. It's saved beside the pronunciation sheet and is what lets Val say "five memecoins against five blue chips".
+- **Coin types.** Each coin's type (memecoin, blue chip, DeFi, AI and so on) comes from the coin table. It's saved beside the pronunciation sheet and is what lets Val say "five memecoins against five blue chips".
 - **Teams.** The 8 built-in names and 5 computer personas are voiced inside whole lines, for:
   - lead changes, the edge of the mud and escapes
   - KOs and full-time wins
@@ -345,10 +345,10 @@ Everything goes through ElevenLabs' Text to Dialogue, so every clip comes from t
   - `commentator.ts`: the director that ties them together
   - `player.ts`: plays the clips on the audio clock, cuts them off and dips the music and crowd
   - `live.ts`: the booth in the game: the director, the player, the memory kept on the device, and the mic setting
-- **`commentary/`** (tools, beside `video/`):
+- **`commentary/`** (tools):
   - `sim.ts` (`pnpm commentary:sim`): the paper test. Once the voices exist, it uses their real lengths and pauses.
   - `budget.ts` (`pnpm commentary:budget`): clip and character counts
-  - `build-coins.mjs` (`pnpm commentary:coins`): adds new coins to the sheet
+  - coin names: each roster coin's spoken form (`say`, `tts`) lives in `packages/shared/src/coins.ts` and in the commentary sheet `apps/web/src/commentary/names.json`
   - `voice-test.ts` (`pnpm commentary:voicetest`): the gate 3 voice test and its listening page
   - `generate.ts` (`pnpm commentary:generate`): voices, checks and masters the whole bank and writes the game's files
   - `voice/`: shared by the voice test and the generation:

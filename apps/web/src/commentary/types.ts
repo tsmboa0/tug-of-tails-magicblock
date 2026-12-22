@@ -55,7 +55,7 @@ export interface Moment {
   at: number;
   /** The team the moment is about. */
   side?: Side;
-  /** The coin the moment is about (CoinGecko id). */
+  /** The coin the moment is about (coin id). */
   coin?: string;
   size?: Size;
   first?: boolean;

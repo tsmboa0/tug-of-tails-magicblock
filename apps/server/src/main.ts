@@ -1,4 +1,4 @@
-// Tug of Tails server, MagicBlock edition: HTTP API + WebSocket hub + static web app.
+// Tug of Tails server: HTTP API + WebSocket hub + static web app.
 // Matches are refereed on-chain (tug-arena program on a MagicBlock Ephemeral Rollup); this server
 // creates them, relays the rollup's state to players, records oracle prices and serves the extras
 // (share cards, team-name voices).

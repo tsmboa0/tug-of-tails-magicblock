@@ -197,7 +197,7 @@ export interface MatchView {
   escrow: EscrowInfo | null;
   /** True until both teams have locked in: the server withholds every pick. */
   picksHidden?: boolean;
-  /** Where the match lives on-chain (MagicBlock edition). */
+  /** Where the match lives on-chain. */
   chain?: ChainInfo;
   serverNow: number;
 }

@@ -1,7 +1,7 @@
 // Live prices from MagicBlock's real-time pricing oracle (Pyth Lazer feeds), read off the Ephemeral
 // Rollup once a second, plus our own recording of them: each coin's usual one-minute move (sigma),
 // 1h / 24h / 7d change and a sparkline. Until a coin has enough recorded history, its tier's default
-// stands in. No CoinGecko anywhere.
+// stands in.
 import fs from "node:fs";
 import path from "node:path";
 import { Connection } from "@solana/web3.js";

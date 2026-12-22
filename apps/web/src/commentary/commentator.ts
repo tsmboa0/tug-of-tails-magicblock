@@ -304,7 +304,7 @@ export class Commentator {
     fin.story = fin.stories.find((st) => !spent(st)) ?? fin.story;
   }
 
-  /** Lines about "a coin" get theirs here: Val's tip, a CoinGecko fact, the coin carrying a team, the MVP. */
+  /** Lines about "a coin" get theirs here: Val's tip, a price fact, the coin carrying a team, the MVP. */
   private bindCoin(u: Unit, m: Moment, lull: LullInfo | null): Moment {
     const s = this.story;
     let coin = m.coin;

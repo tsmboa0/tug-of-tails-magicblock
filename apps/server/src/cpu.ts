@@ -1,6 +1,5 @@
 // CPU personas. Each one proposes a shortlist and MagicBlock VRF drafts the five on-chain.
-// The personas keep the original game's taste: they rank coins their way and offer their top eight
-// (VRF picks five of them, the same "draft from the top 8" the server used to do with Math.random).
+// The personas rank coins their own way and offer their top eight, and VRF picks five of them.
 // Rando Rex has no taste at all: his shortlist is the whole live roster.
 import { PERSONAS, TEAM_SIZE, type TokenMeta } from "@tug/shared";
 import type { Oracle } from "./oracle";
