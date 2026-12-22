@@ -1,0 +1,29 @@
+{
+  "name": "@tug/server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "ROSTER_MAX=40 tsx watch --env-file=../../.env src/main.ts",
+    "start": "tsx --env-file=../../.env src/main.ts",
+    "typecheck": "tsc -p . --noEmit"
+  },
+  "dependencies": {
+    "@fontsource/lilita-one": "^5.3.1",
+    "@fontsource/nunito": "^5.3.1",
+    "@hono/node-server": "1.14.4",
+    "@solana/web3.js": "1.98.2",
+    "@tug/shared": "workspace:*",
+    "bs58": "6.0.0",
+    "hono": "4.8.3",
+    "opentype.js": "1.3.4",
+    "sharp": "0.34.3",
+    "ws": "8.18.3"
+  },
+  "devDependencies": {
+    "@types/node": "24.0.10",
+    "@types/ws": "8.18.1",
+    "tsx": "4.20.3",
+    "typescript": "5.8.3"
+  }
+}

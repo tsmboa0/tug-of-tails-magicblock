@@ -1,0 +1,19 @@
+{
+  "name": "tug-of-tails",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter ./apps/* dev",
+    "dev:web": "pnpm --filter @tug/web dev",
+    "dev:server": "pnpm --filter @tug/server dev",
+    "build": "pnpm --filter @tug/web build",
+    "start": "pnpm --filter @tug/server start",
+    "typecheck": "pnpm -r typecheck",
+    "commentary:sim": "pnpm --filter @tug/server exec tsx ../../commentary/sim.ts",
+    "commentary:budget": "pnpm --filter @tug/server exec tsx ../../commentary/budget.ts",
+    "commentary:coins": "node --env-file=.env commentary/build-coins.mjs",
+    "commentary:voicetest": "pnpm --filter @tug/server exec tsx ../../commentary/voice-test.ts",
+    "commentary:generate": "pnpm --filter @tug/server exec tsx ../../commentary/generate.ts"
+  },
+  "packageManager": "pnpm@10.12.4"
+}

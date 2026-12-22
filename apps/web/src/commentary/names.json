@@ -1,0 +1,409 @@
+{
+ "teams": {
+  "Sticky Fingers": {
+   "plural": true
+  },
+  "Captain Grip": {},
+  "Toe Pad Tony": {},
+  "Sir Pulls-a-Lot": {},
+  "Lizzie Lunge": {},
+  "Mud Dodger": {},
+  "Tail Whip": {},
+  "Rope Licker": {},
+  "Degen Dex": {},
+  "Steady Stella": {},
+  "Momo": {
+   "tts": "Moh-moh"
+  },
+  "Contra Cleo": {},
+  "Rando Rex": {},
+  "The challengers": {
+   "plural": true
+  },
+  "The home side": {}
+ },
+ "coins": {
+  "solana": {
+   "sym": "SOL",
+   "say": "Sol",
+   "kind": "infra"
+  },
+  "coinbase-wrapped-btc": {
+   "sym": "CBBTC",
+   "say": "Coinbase Bitcoin",
+   "kind": "infra"
+  },
+  "ethena": {
+   "sym": "ENA",
+   "say": "Ethena",
+   "tts": "Eth-ee-na",
+   "kind": "defi"
+  },
+  "starknet": {
+   "sym": "STRK",
+   "say": "Starknet",
+   "kind": "infra"
+  },
+  "pepe": {
+   "sym": "PEPE",
+   "say": "Pepe",
+   "tts": "Peh-peh",
+   "kind": "meme"
+  },
+  "chainlink": {
+   "sym": "LINK",
+   "say": "Chainlink",
+   "kind": "infra"
+  },
+  "aave": {
+   "sym": "AAVE",
+   "say": "Aave",
+   "tts": "Ah-vay",
+   "kind": "defi"
+  },
+  "official-trump": {
+   "sym": "TRUMP",
+   "say": "the Trump coin",
+   "kind": "meme",
+   "political": true
+  },
+  "injective-protocol": {
+   "sym": "INJ",
+   "say": "Injective",
+   "kind": "defi"
+  },
+  "pump-fun": {
+   "sym": "PUMP",
+   "say": "Pump",
+   "kind": "defi"
+  },
+  "jupiter-exchange-solana": {
+   "sym": "JUP",
+   "say": "Jup",
+   "kind": "defi"
+  },
+  "dogwifcoin": {
+   "sym": "WIF",
+   "say": "Wif",
+   "tts": "Wiff",
+   "kind": "meme"
+  },
+  "pancakeswap-token": {
+   "sym": "CAKE",
+   "say": "Cake",
+   "kind": "defi"
+  },
+  "vine": {
+   "sym": "VINE",
+   "say": "Vine",
+   "kind": "meme"
+  },
+  "useless-3": {
+   "sym": "USELESS",
+   "say": "Useless",
+   "kind": "meme"
+  },
+  "frax-share": {
+   "sym": "FRAX",
+   "say": "Frax",
+   "kind": "defi"
+  },
+  "jelly-my-jelly": {
+   "sym": "JELLYJELLY",
+   "say": "Jelly Jelly",
+   "kind": "other"
+  },
+  "world-liberty-financial": {
+   "sym": "WLFI",
+   "say": "World Liberty",
+   "kind": "defi",
+   "political": true
+  },
+  "render-token": {
+   "sym": "RENDER",
+   "say": "Render",
+   "kind": "ai"
+  },
+  "meta-2-2": {
+   "sym": "META",
+   "say": "MetaDAO",
+   "tts": "Meta-dow",
+   "kind": "defi"
+  },
+  "pudgy-penguins": {
+   "sym": "PENGU",
+   "say": "Pengu",
+   "tts": "Peng-goo",
+   "kind": "meme"
+  },
+  "bonk": {
+   "sym": "BONK",
+   "say": "Bonk",
+   "kind": "meme"
+  },
+  "virtual-protocol": {
+   "sym": "VIRTUAL",
+   "say": "Virtuals",
+   "kind": "ai"
+  },
+  "pyth-network": {
+   "sym": "PYTH",
+   "say": "Pyth",
+   "kind": "infra"
+  },
+  "raydium": {
+   "sym": "RAY",
+   "say": "Raydium",
+   "tts": "Ray-dee-um",
+   "kind": "defi"
+  },
+  "fight-2": {
+   "sym": "FIGHT",
+   "say": "Fight",
+   "kind": "gaming"
+  },
+  "gala": {
+   "sym": "GALA",
+   "say": "Gala",
+   "tts": "Gah-la",
+   "kind": "gaming"
+  },
+  "jito-governance-token": {
+   "sym": "JTO",
+   "say": "Jito",
+   "tts": "Jee-toe",
+   "kind": "defi"
+  },
+  "chiliz": {
+   "sym": "CHZ",
+   "say": "Chiliz",
+   "tts": "Chilly's",
+   "kind": "gaming"
+  },
+  "fartcoin": {
+   "sym": "FARTCOIN",
+   "say": "Fartcoin",
+   "kind": "meme"
+  },
+  "apecoin": {
+   "sym": "APE",
+   "say": "ApeCoin",
+   "kind": "meme"
+  },
+  "grass": {
+   "sym": "GRASS",
+   "say": "Grass",
+   "kind": "ai"
+  },
+  "coin98": {
+   "sym": "C98",
+   "say": "Coin98",
+   "tts": "Coin ninety-eight",
+   "kind": "defi"
+  },
+  "solayer": {
+   "sym": "LAYER",
+   "say": "Solayer",
+   "kind": "defi"
+  },
+  "moonbirds": {
+   "sym": "BIRB",
+   "say": "Birb",
+   "tts": "Burb",
+   "kind": "meme"
+  },
+  "rif-token": {
+   "sym": "RIF",
+   "say": "Riff",
+   "kind": "infra"
+  },
+  "zebec-network": {
+   "sym": "ZBCN",
+   "say": "Zebec",
+   "tts": "Zee-beck",
+   "kind": "defi"
+  },
+  "bio-protocol": {
+   "sym": "BIO",
+   "say": "Bio",
+   "tts": "By-oh",
+   "kind": "other"
+  },
+  "soon-2": {
+   "sym": "SOON",
+   "say": "Soon",
+   "kind": "infra"
+  },
+  "woo-network": {
+   "sym": "WOO",
+   "say": "Woo",
+   "kind": "defi"
+  },
+  "orca": {
+   "sym": "ORCA",
+   "say": "Orca",
+   "kind": "defi"
+  },
+  "ordinals": {
+   "sym": "ORDI",
+   "say": "Ordi",
+   "tts": "Or-dee",
+   "kind": "meme"
+  },
+  "connect-token-wct": {
+   "sym": "WCT",
+   "say": "WalletConnect",
+   "kind": "infra"
+  },
+  "tensor": {
+   "sym": "TNSR",
+   "say": "Tensor",
+   "kind": "other"
+  },
+  "spacex-backpack-securities": {
+   "sym": "SPCX",
+   "say": "SpaceX",
+   "tts": "Space X",
+   "kind": "stock"
+  },
+  "zetachain": {
+   "sym": "ZETA",
+   "say": "Zeta",
+   "tts": "Zay-ta",
+   "kind": "infra"
+  },
+  "basic-attention-token": {
+   "sym": "BAT",
+   "say": "Bat",
+   "kind": "other"
+  },
+  "canton-network": {
+   "sym": "CC",
+   "say": "Canton",
+   "kind": "infra"
+  },
+  "meteora": {
+   "sym": "MET",
+   "say": "Meteora",
+   "kind": "defi"
+  },
+  "zar-universal": {
+   "sym": "ZARU",
+   "say": "Zaru",
+   "tts": "Zah-roo",
+   "kind": "stable"
+  },
+  "bless-2": {
+   "sym": "BLESS",
+   "say": "Bless",
+   "kind": "infra"
+  },
+  "nvidia-xstock": {
+   "sym": "NVDAX",
+   "say": "Nvidia",
+   "tts": "En-vid-ee-uh",
+   "kind": "stock"
+  },
+  "concierge-io": {
+   "sym": "AVA",
+   "say": "Ava",
+   "tts": "Ah-va",
+   "kind": "other"
+  },
+  "arcium": {
+   "sym": "ARX",
+   "say": "Arcium",
+   "tts": "Ar-see-um",
+   "kind": "infra"
+  },
+  "io": {
+   "sym": "IO",
+   "say": "io.net",
+   "kind": "ai"
+  },
+  "kamino": {
+   "sym": "KMNO",
+   "say": "Kamino",
+   "kind": "defi"
+  },
+  "peanut-the-squirrel": {
+   "sym": "PNUT",
+   "say": "Peanut",
+   "kind": "meme"
+  },
+  "zerebro": {
+   "sym": "ZEREBRO",
+   "say": "Zerebro",
+   "tts": "Zeh-REH-bro",
+   "kind": "meme"
+  },
+  "anthropic-xstock": {
+   "sym": "ANTX",
+   "say": "Anthropic",
+   "kind": "stock"
+  },
+  "chill-guy": {
+   "sym": "CHILLGUY",
+   "say": "Chill Guy",
+   "kind": "meme"
+  },
+  "book-of-meme": {
+   "sym": "BOME",
+   "say": "Book of Meme",
+   "kind": "meme"
+  },
+  "act-i-the-ai-prophecy": {
+   "sym": "ACT",
+   "say": "Act",
+   "kind": "meme"
+  },
+  "starpower": {
+   "sym": "STAR",
+   "say": "Starpower",
+   "kind": "infra"
+  },
+  "zama": {
+   "sym": "ZAMA",
+   "say": "Zama",
+   "tts": "Zah-ma",
+   "kind": "infra"
+  },
+  "melania-meme": {
+   "sym": "MELANIA",
+   "say": "the Melania coin",
+   "kind": "meme",
+   "political": true
+  },
+  "aethir": {
+   "sym": "ATH",
+   "say": "Aethir",
+   "tts": "Ee-thir",
+   "kind": "ai"
+  },
+  "moo-deng": {
+   "sym": "MOODENG",
+   "say": "Moo Deng",
+   "kind": "meme"
+  },
+  "circle-xstock": {
+   "sym": "CRCLX",
+   "say": "Circle",
+   "kind": "stock"
+  },
+  "twostrangers": {
+   "sym": "TWO",
+   "say": "Two",
+   "kind": "other"
+  },
+  "ishares-china-large-cap-etf-ondo-tokenized": {
+   "sym": "FXION",
+   "say": "the China ETF",
+   "kind": "stock"
+  },
+  "alphabet-class-a-ondo-tokenized-stock": {
+   "sym": "GOOGLON",
+   "say": "Google",
+   "kind": "stock"
+  }
+ }
+}
