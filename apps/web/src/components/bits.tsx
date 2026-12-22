@@ -1,3 +1,5 @@
+import type { MatchView } from "@tug/shared";
+import { explorerAccount } from "../net/rollup";
 import type { CSSProperties } from "react";
 
 export function Spark({ data, up, className }: { data: number[]; up: boolean; className?: string }) {
@@ -31,15 +33,25 @@ export function Logo({ size = 120 }: { size?: number | string }) {
   );
 }
 
-export function CgBadge() {
+/** The match is refereed on-chain: on the MagicBlock rollup during play, prices from its Pyth oracle. */
+export function OnChainBadge({ m, rollup }: { m?: MatchView | null; rollup?: { ticks: number; direct: boolean } | null }) {
+  const live = !!rollup?.direct && (m?.phase === "live" || m?.phase === "countdown");
+  const href = m?.chain ? explorerAccount(m.chain.match) : "https://www.magicblock.xyz";
   return (
-    <a className="cg-badge" href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
+    <a className="cg-badge chain-badge" href={href} target="_blank" rel="noreferrer" title="Every pull is refereed on-chain on a MagicBlock Ephemeral Rollup, from MagicBlock's real-time Pyth price oracle">
       <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden>
-        <circle cx="12" cy="12" r="11" fill="#8ee07a" stroke="#fff4de" strokeWidth="1.5" />
-        <circle cx="15" cy="9" r="3" fill="#fff" />
-        <circle cx="15.6" cy="9" r="1.4" fill="#2a1a10" />
+        <circle cx="12" cy="12" r="11" fill="#7c5cff" stroke="#fff4de" strokeWidth="1.5" />
+        <path d="M13.5 4.5 7.5 13h4l-1 6.5L16.5 11h-4z" fill="#fff" />
       </svg>
-      Data by <b>CoinGecko API</b>
+      {live ? (
+        <>
+          Live from the <b>MagicBlock</b> rollup · tick {rollup!.ticks}
+        </>
+      ) : (
+        <>
+          On-chain on <b>MagicBlock</b> · prices by Pyth
+        </>
+      )}
     </a>
   );
 }

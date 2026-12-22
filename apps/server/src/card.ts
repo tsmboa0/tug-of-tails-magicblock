@@ -219,7 +219,7 @@ function draw(words: Words, players: Player[], isDraw: boolean): string {
     }
 
     // data credit, small and out of the way
-    const credit = lettering("Data by CoinGecko API", "ui", 17);
+    const credit = lettering("Refereed on-chain by MagicBlock", "ui", 17);
     el("rect", { x: CARD_W - credit.width - 42, y: CARD_H - 44, width: credit.width + 28, height: 30, rx: 15, fill: INK, opacity: 0.72 }, svg);
     el("path", { d: credit.d, transform: `translate(${CARD_W - credit.width - 28} ${CARD_H - 23})`, fill: CREAM }, svg);
     return String(svg);

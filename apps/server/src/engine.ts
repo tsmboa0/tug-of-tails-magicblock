@@ -833,6 +833,12 @@ export class MatchEngine {
     this.emit(m.id, { type: "state", match: this.view(m) });
   }
 
+  private chainView(m: Match): ChainInfo {
+    const ids = this.slotIds(m);
+    if (ids.length !== 10 || m.phase === "lobby") return m.chain;
+    return { ...m.chain, slots: ids, expo: ids.map((id) => exponentOf(COIN_BY_ID.get(id)?.feed ?? 0)) };
+  }
+
   /** What clients may see. Until both teams are locked in, nobody is sent the other side's picks. */
   view(m: Match): MatchView {
     const hidden = m.phase === "lobby";
@@ -856,7 +862,7 @@ export class MatchEngine {
       rope: m.rope,
       result: m.result,
       escrow: m.escrow,
-      chain: m.chain,
+      chain: this.chainView(m),
       serverNow: Date.now(),
     };
   }

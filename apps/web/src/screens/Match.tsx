@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { animalInfo, animalOf, CELEBRATE_MS, fmtPct, fmtPrice, PERSONAS, type MatchView, type MatchResult, type Side } from "@tug/shared";
+import { animalInfo, animalOf, CELEBRATE_MS, fmtPct, fmtPrice, PERSONAS, type MatchView, type MatchResult, type Persona, type ServerMsg, type Side } from "@tug/shared";
 import { MatchSocket, apiUrl } from "../net/api";
 import { ReplaySocket } from "../net/replay";
 import type { Director, CommentaryLine } from "../game/director";
-import { CgBadge, Logo, TokenImg } from "../components/bits";
+import { OnChainBadge, Logo, TokenImg } from "../components/bits";
+import { RollupFeed, explorerAccount, explorerTx, type RollupTick } from "../net/rollup";
 import { sfx } from "../game/audio";
 import { music } from "../game/music";
 import { RotateGate } from "../components/RotateGate";
@@ -47,6 +48,8 @@ export function MatchScreen({ id, director, mySide, spectator, replay, fromLink,
   // a visitor from a shared card, on the card itself (before they tap Replay)
   const [landing, setLanding] = useState(false);
   const [flash, setFlash] = useState<Record<string, "up" | "down">>({});
+  // the match read straight off the MagicBlock rollup (null until it's live there)
+  const [rollup, setRollup] = useState<{ ticks: number; direct: boolean } | null>(null);
   const sock = useRef<{ close(): void } | null>(null);
   const cur = useRef<MatchView | null>(null);
   const bound = useRef(false);
@@ -66,6 +69,34 @@ export function MatchScreen({ id, director, mySide, spectator, replay, fromLink,
     booth.current = live;
     let liveBound = false;
     const since = (c: MatchView) => (c.startAt ? s.serverNow() - c.startAt : null);
+    // During the match the browser follows the match account on the MagicBlock rollup itself; the
+    // server's relayed ticks are only a fallback for when that feed goes quiet.
+    let feed: RollupFeed | null = null;
+    const applyTick = (tick: Extract<ServerMsg, { type: "tick" }>) => {
+      const c = cur.current;
+      if (!c) return;
+      c.prices = { ...c.prices, [tick.id]: tick.price };
+      c.z = tick.z;
+      c.pulls = tick.pulls;
+      c.D = tick.D;
+      c.rope = tick.rope;
+      director.applyTick(c, tick);
+      const t = since(c);
+      if (t !== null) live.tick(t, tick.id, tick.z, tick.D);
+      setFlash((f) => ({ ...f, [tick.id]: tick.price >= (c.baseline[tick.id] ?? 0) ? "up" : "down" }));
+      window.setTimeout(() => setFlash((f) => {
+        const n = { ...f };
+        delete n[tick.id];
+        return n;
+      }), 700);
+      setM({ ...c });
+    };
+    const onRollup = (r: RollupTick) => {
+      const c = cur.current;
+      if (!c || c.phase !== "live") return;
+      c.baseline = { ...c.baseline, ...r.baseline };
+      for (const cid of r.changed) applyTick({ type: "tick", matchId: id, t: Date.now(), id: cid, price: r.prices[cid], z: r.z, pulls: r.pulls, D: r.D, rope: r.rope });
+    };
     // a visitor from a shared card who lands on the finished match: the arena stays still and the card shows at
     // once; the match only plays when they tap Replay (which is also the tap that lets the voices play)
     let still = false;
@@ -81,11 +112,13 @@ export function MatchScreen({ id, director, mySide, spectator, replay, fromLink,
       if (msg.type === "state") {
         const prevPhase = cur.current?.phase;
         cur.current = msg.match;
-        if (msg.match.phase === "lobby") {
-          // the server hides all picks for now, so show your own from this browser's memory
-          const own = picksFor(id);
+        if (msg.match.phase === "lobby" || msg.match.phase === "drafting") {
+          // the rival's picks aren't known yet (sealed in a challenge, or VRF still drawing them): show your own
+          const mineNow = msg.match.teams[mySide]?.tokens ?? [];
+          const own = mineNow.length ? mineNow : picksFor(id);
+          const phaseNow = msg.match.phase;
           void loadRoster().then((r) => {
-            if (cur.current?.phase === "lobby") director.setLineup(own.flatMap((t) => r.find((x) => x.id === t) ?? []), [], "idle", { left: animalOf(msg.match.teams[mySide]), right: "gecko" });
+            if (cur.current?.phase === phaseNow) director.setLineup(own.flatMap((t) => msg.match.tokens[t] ?? r.find((x) => x.id === t) ?? []), [], "idle", { left: animalOf(msg.match.teams[mySide]), right: "gecko" });
           });
         } else if (!bound.current) {
           director.bindMatch(msg.match, mySide);
@@ -104,28 +137,13 @@ export function MatchScreen({ id, director, mySide, spectator, replay, fromLink,
           void live.bind(msg.match, mySide, t);
         }
         director.applyState(msg.match, s.serverNow());
+        if (!replay && !feed && msg.match.chain?.slots && (msg.match.phase === "countdown" || msg.match.phase === "live")) feed = new RollupFeed(msg.match.chain, onRollup);
         if (msg.match.phase === "countdown" || msg.match.phase === "live") music.play("match");
         if (prevPhase !== "live" && msg.match.phase === "live") sfx.whistle();
         setM({ ...msg.match });
       } else if (msg.type === "tick" && cur.current) {
-        const c = cur.current;
-        c.prices = { ...c.prices, [msg.id]: msg.price };
-        c.z = msg.z;
-        c.pulls = msg.pulls;
-        c.D = msg.D;
-        c.rope = msg.rope;
-        director.applyTick(c, msg);
-        const t = since(c);
-        if (t !== null) live.tick(t, msg.id, msg.z, msg.D);
-        const dz = msg.z[msg.id] ?? 0;
-        setFlash((f) => ({ ...f, [msg.id]: msg.price >= (c.baseline[msg.id] ?? 0) ? "up" : "down" }));
-        window.setTimeout(() => setFlash((f) => {
-          const n = { ...f };
-          delete n[msg.id];
-          return n;
-        }), 700);
-        void dz;
-        setM({ ...c });
+        if (feed?.healthy()) return; // reading the rollup directly
+        applyTick(msg);
       } else if (msg.type === "result" && cur.current && !still) {
         cur.current.result = msg.result;
         cur.current.escrow = msg.escrow;
@@ -142,7 +160,7 @@ export function MatchScreen({ id, director, mySide, spectator, replay, fromLink,
         }
       } else if (msg.type === "event") {
         if (msg.kind === "joined") onToast("Your rival has joined! Get ready…");
-        if (msg.kind === "void") onToast("Match void: live prices were unavailable. Nothing was lost.");
+        if (msg.kind === "void") onToast("Match called off on-chain before kick-off. Nothing was lost.");
       } else if (msg.type === "error") {
         onToast(msg.message);
       }
@@ -159,6 +177,10 @@ export function MatchScreen({ id, director, mySide, spectator, replay, fromLink,
         last = t;
         const sn = s.serverNow();
         setNow(sn);
+        if (feed) {
+          const f = feed;
+          setRollup((p) => (p && p.ticks === f.ticks && p.direct === f.healthy() ? p : { ticks: f.ticks, direct: f.healthy() }));
+        }
         const c = cur.current;
         if (c) {
           director.clock(c, sn);
@@ -177,6 +199,7 @@ export function MatchScreen({ id, director, mySide, spectator, replay, fromLink,
       clearTimeout(fallback);
       offParty();
       s.close();
+      feed?.close();
       live.stop();
       booth.current = null;
       director.onLine = null;
@@ -349,6 +372,9 @@ export function MatchScreen({ id, director, mySide, spectator, replay, fromLink,
         )}
       </AnimatePresence>
 
+      {/* the rival's team is being drawn on-chain */}
+      <AnimatePresence>{m.phase === "drafting" && <Drafting key="drafting" m={m} persona={persona ?? null} />}</AnimatePresence>
+
       {/* Rick and Val's words, karaoke style */}
       {!showResult && <Captions />}
 
@@ -390,7 +416,7 @@ export function MatchScreen({ id, director, mySide, spectator, replay, fromLink,
         <div className="waiting-wrap">
         <div className="waiting panel">
           <h2>Match void</h2>
-          <p style={{ color: "#6b5443" }}>Live prices were unavailable, so this match didn't count. Any stake is refunded.</p>
+          <p style={{ color: "#6b5443" }}>This match was called off on-chain before kick-off (a live price or the rollup didn't answer in time), so it didn't count. Any stake is refunded.</p>
           <button className="btn" onClick={onHome}>
             Back home
           </button>
@@ -398,7 +424,7 @@ export function MatchScreen({ id, director, mySide, spectator, replay, fromLink,
         </div>
       )}
       <div className="corner">
-        <CgBadge />
+        <OnChainBadge m={m} rollup={rollup} />
       </div>
     </>
   );
@@ -582,6 +608,18 @@ function ResultCard({ m, r, mySide, spectator, replay, onHome, onPlay, onWatch, 
             · {draw ? "stakes refunded" : won ? `won the ${((m.escrow.stakeLamports * 2) / 1e9).toFixed(2)} SOL pot` : `lost ${(m.escrow.stakeLamports / 1e9).toFixed(2)} SOL`}
           </>
         )}
+        {m.chain && (
+          <>
+            {" · "}
+            {m.chain.txs.finalize ? (
+              <a className="onchain-link" href={explorerTx(m.chain.txs.finalize)} target="_blank" rel="noreferrer">
+                settled on Solana ✓
+              </a>
+            ) : (
+              <span className="onchain-link">settling on Solana…</span>
+            )}
+          </>
+        )}
       </div>
       <div className="breakdown">
         {([mySide, other] as Side[]).map((side, k) => (
@@ -638,7 +676,8 @@ function ResultCard({ m, r, mySide, spectator, replay, onHome, onPlay, onWatch, 
         </button>
       </div>
       <div className="proof">
-        {settle && (
+        {m.chain && <ChainProof m={m} />}
+        {!m.chain && settle && (
           <>
             Settled on Solana ✓{" "}
             <a href={`https://explorer.solana.com/tx/${settle}?cluster=devnet`} target="_blank" rel="noreferrer">
@@ -653,5 +692,63 @@ function ResultCard({ m, r, mySide, spectator, replay, onHome, onPlay, onWatch, 
         </a>
       </div>
     </motion.div>
+  );
+}
+
+/** While MagicBlock VRF draws the CPU's team (or a challenge's sealed picks are revealed). */
+function Drafting({ m, persona }: { m: MatchView; persona: Persona | null }) {
+  const txs = m.chain?.txs ?? {};
+  const pool = m.chain?.pool?.length ?? 0;
+  const rex = persona?.id === "rando-rex";
+  const steps =
+    m.mode === "cpu"
+      ? [
+          { done: !!txs.create, text: "Match created on Solana" },
+          { done: !!txs.vrf, text: "Handed to a MagicBlock rollup" },
+          { done: false, text: rex ? `VRF picks five of all ${pool || "the"} coins` : `VRF drafts five of ${persona?.name ?? "the CPU"}'s top ${pool || 8}` },
+        ]
+      : [
+          { done: true, text: "Both teams locked in" },
+          { done: !!txs.reveal, text: "Sealed picks opened on Solana" },
+          { done: false, text: "Handing the match to a MagicBlock rollup" },
+        ];
+  return (
+    <motion.div className="overlay-center drafting-wrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 1.05 }}>
+      <motion.div className="drafting panel" initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} transition={{ type: "spring", stiffness: 320, damping: 22 }}>
+        <h2>{m.mode === "cpu" ? `${persona?.name ?? "Your rival"} is drafting…` : "Setting up the match…"}</h2>
+        {m.mode === "cpu" && persona && <p className="taunt">“{persona.taunt}”</p>}
+        <ul className="steps">
+          {steps.map((st) => (
+            <li key={st.text} className={st.done ? "done" : "wait"}>
+              <span className="mark">{st.done ? "✓" : <span className="spin" />}</span>
+              {st.text}
+            </li>
+          ))}
+        </ul>
+        <p className="fine">Then a crank referees every pull on-chain, from live oracle prices.</p>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+/** Where to check the match on-chain: Solana devnet and the MagicBlock rollup. */
+function ChainProof({ m }: { m: MatchView }) {
+  const c = m.chain!;
+  const tx = c.txs;
+  const link = (href: string, text: string) => (
+    <a href={href} target="_blank" rel="noreferrer">
+      {text}
+    </a>
+  );
+  return (
+    <div className="chain-proof">
+      Refereed on-chain by <b>MagicBlock</b>
+      {c.ticks ? ` in ${c.ticks} crank ticks` : ""} · {link(explorerAccount(c.match), "match account")}
+      {tx.vrf && <> · {link(explorerTx(tx.vrf, c.rpc), "VRF draft")}</>}
+      {tx.reveal && <> · {link(explorerTx(tx.reveal), "sealed picks revealed")}</>}
+      {tx.kickoff && <> · {link(explorerTx(tx.kickoff, c.rpc), "kick-off")}</>}
+      {tx.settle && <> · {link(explorerTx(tx.settle, c.rpc), "committed to Solana")}</>}
+      {tx.finalize ? <> · {link(explorerTx(tx.finalize), "final result on Solana ✓")}</> : c.committed ? null : <> · settling on Solana…</>}
+    </div>
   );
 }

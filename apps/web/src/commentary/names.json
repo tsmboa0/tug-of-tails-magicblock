@@ -23,7 +23,7 @@
   "The home side": {}
  },
  "coins": {
-  "solana": {
+  "sol": {
    "sym": "SOL",
    "say": "Sol",
    "kind": "infra"
@@ -33,13 +33,13 @@
    "say": "Coinbase Bitcoin",
    "kind": "infra"
   },
-  "ethena": {
+  "ena": {
    "sym": "ENA",
    "say": "Ethena",
    "tts": "Eth-ee-na",
    "kind": "defi"
   },
-  "starknet": {
+  "strk": {
    "sym": "STRK",
    "say": "Starknet",
    "kind": "infra"
@@ -50,7 +50,7 @@
    "tts": "Peh-peh",
    "kind": "meme"
   },
-  "chainlink": {
+  "link": {
    "sym": "LINK",
    "say": "Chainlink",
    "kind": "infra"
@@ -61,13 +61,13 @@
    "tts": "Ah-vay",
    "kind": "defi"
   },
-  "official-trump": {
+  "trump": {
    "sym": "TRUMP",
    "say": "the Trump coin",
    "kind": "meme",
    "political": true
   },
-  "injective-protocol": {
+  "inj": {
    "sym": "INJ",
    "say": "Injective",
    "kind": "defi"
@@ -77,12 +77,12 @@
    "say": "Pump",
    "kind": "defi"
   },
-  "jupiter-exchange-solana": {
+  "jup": {
    "sym": "JUP",
    "say": "Jup",
    "kind": "defi"
   },
-  "dogwifcoin": {
+  "wif": {
    "sym": "WIF",
    "say": "Wif",
    "tts": "Wiff",
@@ -119,7 +119,7 @@
    "kind": "defi",
    "political": true
   },
-  "render-token": {
+  "render": {
    "sym": "RENDER",
    "say": "Render",
    "kind": "ai"
@@ -130,7 +130,7 @@
    "tts": "Meta-dow",
    "kind": "defi"
   },
-  "pudgy-penguins": {
+  "pengu": {
    "sym": "PENGU",
    "say": "Pengu",
    "tts": "Peng-goo",
@@ -141,17 +141,17 @@
    "say": "Bonk",
    "kind": "meme"
   },
-  "virtual-protocol": {
+  "virtual": {
    "sym": "VIRTUAL",
    "say": "Virtuals",
    "kind": "ai"
   },
-  "pyth-network": {
+  "pyth": {
    "sym": "PYTH",
    "say": "Pyth",
    "kind": "infra"
   },
-  "raydium": {
+  "ray": {
    "sym": "RAY",
    "say": "Raydium",
    "tts": "Ray-dee-um",
@@ -168,13 +168,13 @@
    "tts": "Gah-la",
    "kind": "gaming"
   },
-  "jito-governance-token": {
+  "jto": {
    "sym": "JTO",
    "say": "Jito",
    "tts": "Jee-toe",
    "kind": "defi"
   },
-  "chiliz": {
+  "chz": {
    "sym": "CHZ",
    "say": "Chiliz",
    "tts": "Chilly's",
@@ -185,7 +185,7 @@
    "say": "Fartcoin",
    "kind": "meme"
   },
-  "apecoin": {
+  "ape": {
    "sym": "APE",
    "say": "ApeCoin",
    "kind": "meme"
@@ -234,7 +234,7 @@
    "say": "Soon",
    "kind": "infra"
   },
-  "woo-network": {
+  "woo": {
    "sym": "WOO",
    "say": "Woo",
    "kind": "defi"
@@ -244,7 +244,7 @@
    "say": "Orca",
    "kind": "defi"
   },
-  "ordinals": {
+  "ordi": {
    "sym": "ORDI",
    "say": "Ordi",
    "tts": "Or-dee",
@@ -255,7 +255,7 @@
    "say": "WalletConnect",
    "kind": "infra"
   },
-  "tensor": {
+  "tnsr": {
    "sym": "TNSR",
    "say": "Tensor",
    "kind": "other"
@@ -326,7 +326,7 @@
    "say": "Kamino",
    "kind": "defi"
   },
-  "peanut-the-squirrel": {
+  "pnut": {
    "sym": "PNUT",
    "say": "Peanut",
    "kind": "meme"
@@ -347,12 +347,12 @@
    "say": "Chill Guy",
    "kind": "meme"
   },
-  "book-of-meme": {
+  "bome": {
    "sym": "BOME",
    "say": "Book of Meme",
    "kind": "meme"
   },
-  "act-i-the-ai-prophecy": {
+  "act": {
    "sym": "ACT",
    "say": "Act",
    "kind": "meme"
@@ -404,6 +404,465 @@
    "sym": "GOOGLON",
    "say": "Google",
    "kind": "stock"
+  },
+  "btc": {
+   "sym": "BTC",
+   "say": "Bitcoin",
+   "kind": "infra"
+  },
+  "eth": {
+   "sym": "ETH",
+   "say": "Ethereum",
+   "kind": "infra"
+  },
+  "neiro": {
+   "sym": "NEIRO",
+   "say": "Neiro",
+   "tts": "Nay-roh",
+   "kind": "meme"
+  },
+  "sui": {
+   "sym": "SUI",
+   "say": "Sui",
+   "tts": "Swee",
+   "kind": "infra"
+  },
+  "ton": {
+   "sym": "TON",
+   "say": "Toncoin",
+   "kind": "infra"
+  },
+  "doge": {
+   "sym": "DOGE",
+   "say": "Dogecoin",
+   "tts": "Dohj-coin",
+   "kind": "meme"
+  },
+  "xrp": {
+   "sym": "XRP",
+   "say": "XRP",
+   "tts": "X R P",
+   "kind": "infra"
+  },
+  "bnb": {
+   "sym": "BNB",
+   "say": "BNB",
+   "tts": "B N B",
+   "kind": "infra"
+  },
+  "ada": {
+   "sym": "ADA",
+   "say": "Cardano",
+   "kind": "infra"
+  },
+  "trx": {
+   "sym": "TRX",
+   "say": "Tron",
+   "kind": "infra"
+  },
+  "avax": {
+   "sym": "AVAX",
+   "say": "Avalanche",
+   "kind": "infra"
+  },
+  "shib": {
+   "sym": "SHIB",
+   "say": "Shiba Inu",
+   "tts": "Shee-ba Ee-noo",
+   "kind": "meme"
+  },
+  "hbar": {
+   "sym": "HBAR",
+   "say": "Hedera",
+   "tts": "Hed-er-ah",
+   "kind": "infra"
+  },
+  "dot": {
+   "sym": "DOT",
+   "say": "Polkadot",
+   "kind": "infra"
+  },
+  "xlm": {
+   "sym": "XLM",
+   "say": "Stellar",
+   "kind": "infra"
+  },
+  "bch": {
+   "sym": "BCH",
+   "say": "Bitcoin Cash",
+   "kind": "infra"
+  },
+  "uni": {
+   "sym": "UNI",
+   "say": "Uniswap",
+   "kind": "defi"
+  },
+  "ltc": {
+   "sym": "LTC",
+   "say": "Litecoin",
+   "kind": "infra"
+  },
+  "near": {
+   "sym": "NEAR",
+   "say": "Near",
+   "kind": "infra"
+  },
+  "apt": {
+   "sym": "APT",
+   "say": "Aptos",
+   "tts": "Ap-toss",
+   "kind": "infra"
+  },
+  "icp": {
+   "sym": "ICP",
+   "say": "Internet Computer",
+   "kind": "infra"
+  },
+  "etc": {
+   "sym": "ETC",
+   "say": "Ethereum Classic",
+   "kind": "infra"
+  },
+  "pol": {
+   "sym": "POL",
+   "say": "Polygon",
+   "kind": "infra"
+  },
+  "vet": {
+   "sym": "VET",
+   "say": "VeChain",
+   "tts": "Vee-chain",
+   "kind": "infra"
+  },
+  "tao": {
+   "sym": "TAO",
+   "say": "Bittensor",
+   "tts": "Bit-tensor",
+   "kind": "ai"
+  },
+  "arb": {
+   "sym": "ARB",
+   "say": "Arbitrum",
+   "kind": "infra"
+  },
+  "fet": {
+   "sym": "FET",
+   "say": "Fetch",
+   "kind": "ai"
+  },
+  "algo": {
+   "sym": "ALGO",
+   "say": "Algorand",
+   "kind": "infra"
+  },
+  "fil": {
+   "sym": "FIL",
+   "say": "Filecoin",
+   "kind": "infra"
+  },
+  "op": {
+   "sym": "OP",
+   "say": "Optimism",
+   "kind": "infra"
+  },
+  "imx": {
+   "sym": "IMX",
+   "say": "Immutable",
+   "kind": "gaming"
+  },
+  "theta": {
+   "sym": "THETA",
+   "say": "Theta",
+   "tts": "Thay-ta",
+   "kind": "infra"
+  },
+  "atom": {
+   "sym": "ATOM",
+   "say": "Cosmos",
+   "kind": "infra"
+  },
+  "stx": {
+   "sym": "STX",
+   "say": "Stacks",
+   "kind": "infra"
+  },
+  "grt": {
+   "sym": "GRT",
+   "say": "The Graph",
+   "kind": "infra"
+  },
+  "tia": {
+   "sym": "TIA",
+   "say": "Celestia",
+   "tts": "Seh-less-tee-ah",
+   "kind": "infra"
+  },
+  "floki": {
+   "sym": "FLOKI",
+   "say": "Floki",
+   "tts": "Flow-kee",
+   "kind": "meme"
+  },
+  "ldo": {
+   "sym": "LDO",
+   "say": "Lido",
+   "tts": "Lee-doh",
+   "kind": "defi"
+  },
+  "sei": {
+   "sym": "SEI",
+   "say": "Sei",
+   "tts": "Say",
+   "kind": "infra"
+  },
+  "rune": {
+   "sym": "RUNE",
+   "say": "Thorchain",
+   "kind": "defi"
+  },
+  "sand": {
+   "sym": "SAND",
+   "say": "The Sandbox",
+   "kind": "gaming"
+  },
+  "ar": {
+   "sym": "AR",
+   "say": "Arweave",
+   "tts": "Ar-weave",
+   "kind": "infra"
+  },
+  "qnt": {
+   "sym": "QNT",
+   "say": "Quant",
+   "kind": "infra"
+  },
+  "kaia": {
+   "sym": "KAIA",
+   "say": "Kaia",
+   "tts": "Kai-ah",
+   "kind": "infra"
+  },
+  "flow": {
+   "sym": "FLOW",
+   "say": "Flow",
+   "kind": "infra"
+  },
+  "xtz": {
+   "sym": "XTZ",
+   "say": "Tezos",
+   "tts": "Tez-oss",
+   "kind": "infra"
+  },
+  "pendle": {
+   "sym": "PENDLE",
+   "say": "Pendle",
+   "kind": "defi"
+  },
+  "axs": {
+   "sym": "AXS",
+   "say": "Axie",
+   "tts": "Axy",
+   "kind": "gaming"
+  },
+  "zec": {
+   "sym": "ZEC",
+   "say": "Zcash",
+   "tts": "Zee-cash",
+   "kind": "infra"
+  },
+  "dydx": {
+   "sym": "DYDX",
+   "say": "dYdX",
+   "tts": "D Y D X",
+   "kind": "defi"
+  },
+  "cfx": {
+   "sym": "CFX",
+   "say": "Conflux",
+   "kind": "infra"
+  },
+  "mana": {
+   "sym": "MANA",
+   "say": "Decentraland",
+   "kind": "gaming"
+  },
+  "iota": {
+   "sym": "IOTA",
+   "say": "IOTA",
+   "tts": "Eye-oh-ta",
+   "kind": "infra"
+  },
+  "egld": {
+   "sym": "EGLD",
+   "say": "MultiversX",
+   "tts": "Multiverse X",
+   "kind": "infra"
+  },
+  "not": {
+   "sym": "NOT",
+   "say": "Notcoin",
+   "kind": "gaming"
+  },
+  "mina": {
+   "sym": "MINA",
+   "say": "Mina",
+   "tts": "Mee-na",
+   "kind": "infra"
+  },
+  "arkm": {
+   "sym": "ARKM",
+   "say": "Arkham",
+   "kind": "ai"
+  },
+  "blur": {
+   "sym": "BLUR",
+   "say": "Blur",
+   "kind": "other"
+  },
+  "crv": {
+   "sym": "CRV",
+   "say": "Curve",
+   "kind": "defi"
+  },
+  "dym": {
+   "sym": "DYM",
+   "say": "Dymension",
+   "tts": "Dimension",
+   "kind": "infra"
+  },
+  "eigen": {
+   "sym": "EIGEN",
+   "say": "Eigen",
+   "tts": "Eye-gen",
+   "kind": "infra"
+  },
+  "ens": {
+   "sym": "ENS",
+   "say": "E N S",
+   "kind": "infra"
+  },
+  "ethfi": {
+   "sym": "ETHFI",
+   "say": "Ether.fi",
+   "tts": "Ether-fye",
+   "kind": "defi"
+  },
+  "gmx": {
+   "sym": "GMX",
+   "say": "GMX",
+   "tts": "G M X",
+   "kind": "defi"
+  },
+  "me": {
+   "sym": "ME",
+   "say": "Magic Eden",
+   "kind": "other"
+  },
+  "move": {
+   "sym": "MOVE",
+   "say": "Movement",
+   "kind": "infra"
+  },
+  "osmo": {
+   "sym": "OSMO",
+   "say": "Osmosis",
+   "kind": "defi"
+  },
+  "sushi": {
+   "sym": "SUSHI",
+   "say": "Sushi",
+   "kind": "defi"
+  },
+  "turbo": {
+   "sym": "TURBO",
+   "say": "Turbo",
+   "kind": "meme"
+  },
+  "zro": {
+   "sym": "ZRO",
+   "say": "LayerZero",
+   "tts": "Layer Zero",
+   "kind": "infra"
+  },
+  "brett": {
+   "sym": "BRETT",
+   "say": "Brett",
+   "kind": "meme"
+  },
+  "hype": {
+   "sym": "HYPE",
+   "say": "Hype",
+   "kind": "defi"
+  },
+  "popcat": {
+   "sym": "POPCAT",
+   "say": "Popcat",
+   "kind": "meme"
+  },
+  "mew": {
+   "sym": "MEW",
+   "say": "Mew",
+   "kind": "meme"
+  },
+  "aixbt": {
+   "sym": "AIXBT",
+   "say": "aixbt",
+   "tts": "A I X B T",
+   "kind": "ai"
+  },
+  "zk": {
+   "sym": "ZK",
+   "say": "ZKsync",
+   "tts": "Zee-K sync",
+   "kind": "infra"
+  },
+  "toshi": {
+   "sym": "TOSHI",
+   "say": "Toshi",
+   "tts": "Toe-shee",
+   "kind": "meme"
+  },
+  "beam": {
+   "sym": "BEAM",
+   "say": "Beam",
+   "kind": "gaming"
+  },
+  "aero": {
+   "sym": "AERO",
+   "say": "Aerodrome",
+   "kind": "defi"
+  },
+  "ondo": {
+   "sym": "ONDO",
+   "say": "Ondo",
+   "kind": "defi"
+  },
+  "luna": {
+   "sym": "LUNA",
+   "say": "Luna",
+   "kind": "infra"
+  },
+  "drift": {
+   "sym": "DRIFT",
+   "say": "Drift",
+   "kind": "defi"
+  },
+  "kaito": {
+   "sym": "KAITO",
+   "say": "Kaito",
+   "tts": "Kai-toe",
+   "kind": "ai"
+  },
+  "bera": {
+   "sym": "BERA",
+   "say": "Bera",
+   "tts": "Bear-ah",
+   "kind": "infra"
+  },
+  "ip": {
+   "sym": "IP",
+   "say": "Story",
+   "kind": "infra"
   }
  }
 }

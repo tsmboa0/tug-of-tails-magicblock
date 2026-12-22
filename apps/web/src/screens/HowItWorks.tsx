@@ -16,7 +16,7 @@ export function HowItWorks({ onClose, programId }: { onClose: () => void; progra
           <div className="step">
             <div className="n">2</div>
             <h4>Prices pull</h4>
-            <p>For 60 seconds, live CoinGecko prices stream in every few seconds. When a token rises, its animal heaves the rope. When it falls, it slips.</p>
+            <p>For 60 seconds, live prices from MagicBlock&apos;s Pyth oracle move the rope five times a second. When a token rises, its animal heaves. When it falls, it slips. The whole match is refereed on-chain on a MagicBlock Ephemeral Rollup: a crank reads the oracle and scores every pull, and the result is committed back to Solana.</p>
           </div>
           <div className="step">
             <div className="n">3</div>
@@ -26,7 +26,7 @@ export function HowItWorks({ onClose, programId }: { onClose: () => void; progra
         </div>
         <h4 style={{ fontFamily: "var(--display)", fontWeight: 400, fontSize: 22, margin: "6px 0" }}>Why Bitcoin can beat a memecoin</h4>
         <p>
-          Every token is measured against its own <b>usual wiggle</b>: how much that token normally moves in a minute (from its 7-day CoinGecko price history). If Bitcoin usually moves 0.09% a minute and moves +0.18%, it pulls with strength <b>+2</b>. A memecoin that usually moves 0.5% needs +1% to pull as hard. So picks are about which way tokens will move, not who picked the wildest coins.
+          Every token is measured against its own <b>usual wiggle</b>: how much that token normally moves in a minute (measured from the oracle&apos;s own recent prices). If Bitcoin usually moves 0.09% a minute and moves +0.18%, it pulls with strength <b>+2</b>. A memecoin that usually moves 0.5% needs +1% to pull as hard. So picks are about which way tokens will move, not who picked the wildest coins.
         </p>
         <ul>
           <li>Team pull = the sum of your five tokens' pulls. The rope sits on the side with more pull.</li>

@@ -17,10 +17,10 @@ const COPY: Record<Animal, { name: string; blurb: string }> = {
 /** Two pullers per card, coloured by hand so they differ: green and purple geckos, a golden dog and a black and tan,
  *  a ginger tabby and a tuxedo, a red-eyed green frog and a purple one. */
 const CAST: Record<Animal, { id: string; hue: number }[]> = {
-  gecko: [{ id: "jupiter-exchange-solana", hue: 150 }, { id: "solana", hue: 275 }],
-  dog: [{ id: "bonk", hue: 32 }, { id: "solana", hue: 236 }],
-  cat: [{ id: "bonk", hue: 22 }, { id: "solana", hue: 120 }],
-  frog: [{ id: "jupiter-exchange-solana", hue: 120 }, { id: "solana", hue: 268 }],
+  gecko: [{ id: "jup", hue: 150 }, { id: "sol", hue: 275 }],
+  dog: [{ id: "bonk", hue: 32 }, { id: "sol", hue: 236 }],
+  cat: [{ id: "bonk", hue: 22 }, { id: "sol", hue: 120 }],
+  frog: [{ id: "jup", hue: 120 }, { id: "sol", hue: 268 }],
 };
 const nothing: ParticleSink = { dust() {}, sweat() {}, steam() {}, mud() {} };
 const VIEW = `-205 ${GROUND - 178} 420 206`;

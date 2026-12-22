@@ -52,7 +52,7 @@ export function shareRoutes(app: Hono, engine: MatchEngine) {
     const r = a?.view.result;
     const names = { A: a?.view.teams.A.name ?? "", B: a?.view.teams.B?.name ?? "" };
     const title = !r ? "Tug of Tails" : r.winner === "draw" ? `${names.A} and ${names.B} drew on Tug of Tails` : `${names[r.winner]} won at Tug of Tails`;
-    const about = "Tug of war where every gecko, dog, cat and frog is a live Solana token. Pick five, and real prices pull the rope.";
+    const about = "Tug of war where every gecko, dog, cat and frog is a live crypto price. Pick five, and the oracle pulls the rope: every match is refereed on-chain on MagicBlock.";
     const image = a ? `${origin(api)}/api/card/${id}.jpg` : `${origin(site)}/og.jpg`;
     const alt = r && r.winner !== "draw" ? `${names[r.winner]}'s five ${animalInfo(animalOf(a?.view.teams[r.winner])).many} celebrating in the Tug of Tails arena` : "Both teams sitting in the Tug of Tails arena";
     const go = r ? `/m/${id}?side=${r.winner === "B" ? "B" : "A"}` : "/";
