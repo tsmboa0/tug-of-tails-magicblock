@@ -10,7 +10,7 @@ import { feedPda } from "../src/arena.ts";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../../..");
 const OUT = path.join(ROOT, "apps/web/public/coins");
-const feeds: { pyth_lazer_id: number; cmc_id: number; exponent: number }[] = JSON.parse(fs.readFileSync(path.join(ROOT, "apps/server/data/pyth_lazer_list.json"), "utf8"));
+const feeds: { pyth_lazer_id: number; cmc_id: number; exponent: number }[] = JSON.parse(fs.readFileSync(path.join(ROOT, "apps/server/src/oracle-feeds.json"), "utf8"));
 const byFeed = new Map(feeds.map((f) => [f.pyth_lazer_id, f]));
 let ok = 0;
 for (const coin of COINS) {

@@ -12,7 +12,7 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../.
 const DATA_DIR = path.join(ROOT, "data");
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const HISTORY_FILE = path.join(DATA_DIR, "oracle-history.json");
-const FEEDS: { pyth_lazer_id: number; exponent: number }[] = JSON.parse(fs.readFileSync(path.join(ROOT, "apps/server/data/pyth_lazer_list.json"), "utf8"));
+const FEEDS: { pyth_lazer_id: number; exponent: number }[] = JSON.parse(fs.readFileSync(path.join(ROOT, "apps/server/src/oracle-feeds.json"), "utf8"));
 const EXPONENT = new Map(FEEDS.map((f) => [f.pyth_lazer_id, f.exponent]));
 
 /** A price counts as live if the oracle published it within this long. */
