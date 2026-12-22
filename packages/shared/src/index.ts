@@ -218,6 +218,9 @@ export interface ChainInfo {
   /** VRF output (hex) the CPU's draft came from, and the shortlist it drew from. */
   randomness?: string;
   pool?: string[];
+  /** Coin id and price exponent per on-chain slot (0–4 team A, 5–9 team B), once both teams are set. */
+  slots?: string[];
+  expo?: number[];
   /** Crank ticks so far. */
   ticks?: number;
   /** Final state committed back to Solana / stakes paid and account closed. */

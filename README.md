@@ -1,139 +1,110 @@
-# Tug of Tails 🦎🪢
+# Tug of Tails · MagicBlock edition 🦎🪢
 
-**Pick five tokens. The market pulls the rope.**
+**Pick five coins. The oracle pulls the rope. The chain referees.**
 
-**▶ Play it: [tug-of-tails.vercel.app](https://tug-of-tails.vercel.app)** (no wallet needed)
+Tug of Tails is a 60-second tug of war where every animal on your team is a live crypto price. You draft five coins, a CPU rival (or a friend) drafts five, and the market decides who pulls harder. A coin that ticks up heaves the rope; one that dips slips. Drag the other team into the mud and it's a knockout.
 
-Tug of Tails is a 60-second tug-of-war game where every player is a gecko and every gecko is a live Solana token. You draft five tokens, a CPU rival or a friend drafts five, and then **live CoinGecko prices** decide who pulls harder.
-- A gecko whose token ticks up heaves the rope. One whose token dips slips and panics.
-- Whoever has the rope on their side at the whistle wins.
-- Drag the other team over the edge first and it's a **KO**: losers go face-first into the mud.
-- Play free, challenge a friend with a link, or stake devnet SOL in an **on-chain escrow**.
-- Share a result on X and the link shows a card drawn for that match: the winner's name and their five geckos, rendered on the server by the same code as the arena.
-- Works on phones too: matches are played sideways, and the game can turn the screen for you if rotation lock is on.
+This edition moves the whole game on-chain with **MagicBlock**:
 
-> Built for the CoinGecko × Superteam **Long Tail** hackathon (Consumer Apps track). The whole project was built during the hackathon window: the first commit is from 15 Dec 2026.
+- **Ephemeral Rollups** — every match is an account delegated to a MagicBlock rollup, refereed there in real time, then committed back to Solana.
+- **Hydra cranks** — the referee runs on-chain about 5 times a second, with no server sending the ticks.
+- **Real-time Pricing Oracle** — each tick reads the ten coins' prices straight from MagicBlock's Pyth Lazer feeds, on the rollup.
+- **VRF** — the CPU rival drafts its team with MagicBlock VRF; the randomness is stored on the match as proof.
 
-![Live match: five geckos per side, live CoinGecko prices pulling the rope](docs/screenshots/match.jpg)
+There's no CoinGecko and no off-chain referee: the browser reads the match account straight off the rollup and animates the program's own numbers.
 
-| Draft your five | VS |
+![Live match: the rope moves on the rollup's own numbers](docs/screenshots/match.jpg)
+
+| Draft from 113 oracle coins | VRF drafts the rival |
 | --- | --- |
-| ![Draft](docs/screenshots/draft.jpg) | ![VS screen](docs/screenshots/vs.jpg) |
-| **Into the mud** | **Result + verifiable price log** |
-| ![Finish: losers dragged into the mud](docs/screenshots/finish.jpg) | ![Result card](docs/screenshots/result.jpg) |
+| ![Draft](docs/screenshots/draft.jpg) | ![Drafting on-chain](docs/screenshots/drafting.jpg) |
+| **VS** | **Result, with every step on the explorer** |
+| ![VS screen](docs/screenshots/vs.jpg) | ![Result card](docs/screenshots/result.jpg) |
 
 ---
 
-## How to play
-1. **Pick five.** Choose five tokens from the live Solana roster. Each becomes a gecko wearing its token's colours (sampled from the coin logo) and its logo on its jersey.
-2. **Prices pull.** For 60 seconds, CoinGecko's live price stream ticks every 5–8 s per token. Each tick makes that gecko heave or slip. The rope follows the difference in team pull.
-3. **Into the mud.** The team with the rope on its side at the whistle wins. After the first 15 seconds, a lead of 5.5 pull drags the other team into the mud early.
-
-**Why Bitcoin can beat a memecoin.** Every gecko is measured against its own *usual wiggle*: how much the token normally moves in a minute, taken from its 7-day CoinGecko price history.
-- If BTC usually moves 0.09% a minute and moves +0.18%, that gecko pulls **+2**.
-- A memecoin that usually moves 0.5% needs +1% to pull as hard.
-
-So drafting is about direction, not just picking the wildest coins.
+## How a match runs
 
 ```
-σ1m(token) = stdev(hourly log returns, 7d sparkline) / √60     (clamped 0.07%–0.8%)
-pull(token) = (price / start price − 1) / σ1m                   (clamped ±2.5)
-D = Σ pull(your five) − Σ pull(their five)        KO when |D| ≥ 5.5 after 15 s · draw when |D| < 0.05
+ Solana devnet                         MagicBlock Ephemeral Rollup (devnet-us)
+ ─────────────                         ───────────────────────────────────────
+ create_match + delegate_match ──────► match account appears on the rollup
+   (one tx, the server pays)           │
+                                       ├─ request_cpu_team ─► MagicBlock VRF ─► cpu_team_callback
+                                       │     (CPU draft: five of the persona's shortlist)
+                                       ├─ kickoff: checks the 10 oracle accounts, starts a Hydra crank
+                                       │
+                                       ├─ tick · tick · tick …  every 20 rollup slots (~200 ms)
+                                       │     reads 10 Pyth Lazer feeds from the pricing oracle
+                                       │     pull = clamp((price / kickoff price − 1) / sigma, ±2.5)
+                                       │     D = team A − team B · KO at |D| ≥ 5.5 after 15 s · 60 s full time
+                                       │
+ match account back on Solana ◄──────── settle: cancel the crank, commit + undelegate
+ finalize: pay stakes from the vault,
+   emit MatchFinal, close the account
 ```
 
-These limits were tuned by simulating 2,500 random matches on live ticks: about 18% ended in a KO, and the rest went the full minute. The per-gecko cap is under half the KO threshold, so no single token can force a knockout.
+The match account is zero-copy with a fixed layout ([`packages/shared/src/arena.ts`](packages/shared/src/arena.ts) decodes it without any Solana library), so the server and the browser read it the same way.
 
----
+## The program: `tug-arena`
 
-## How CoinGecko API is used
-CoinGecko data drives the whole game. Nothing is mocked.
+Devnet program id: [`B1rzno1EYpnfXQr3Hv1s7x5rjodVYmkB4RFZhKm9E8rg`](https://explorer.solana.com/address/B1rzno1EYpnfXQr3Hv1s7x5rjodVYmkB4RFZhKm9E8rg?cluster=devnet) · source: [`chain/programs/tug-arena/src/lib.rs`](chain/programs/tug-arena/src/lib.rs) · Anchor 1.0.2, `ephemeral-rollups-sdk` (anchor, crank, vrf)
 
-| Endpoint | What it does in the game |
-| --- | --- |
-| **WebSocket `CGSimplePrice`** (`wss://stream.coingecko.com/v1`) | The live ticks that move the rope. The server holds one connection subscribed to the whole roster and fans ticks out to every live match. |
-| `GET /coins/markets?category=solana-ecosystem` and `solana-meme-coins` (with `sparkline=true` and `price_change_percentage=1h,24h,7d`) | Builds the roster: stablecoins and wrapped duplicates are removed and tokens are ranked by volume. It also supplies the draft cards (price, 1h change, 7-day sparkline), the **σ handicap** for each gecko, and the tags (meme or blue chip) the CPU personas draft by. |
-| `GET /simple/price` | Backup ticks every 15 s for any coin the stream hasn't updated in 20 s, and baselines when a token has no fresh tick. |
-| Coin images (proxied and cached) | Each gecko's chest badge, plus the hue that colours its skin. |
+| Where | Instruction | What it does |
+| --- | --- | --- |
+| Solana | `create_match` | Opens a match. CPU: team A in the clear. PvP: team A sealed as `sha256(id ‖ picks ‖ salt)`. Pre-funds the crank's rent. |
+| Solana | `join_match` / `reveal_a` | PvP: the rival picks, then A's sealed picks are opened and checked against the commitment. |
+| Solana | `deposit` | A player (or the house) puts their stake in a vault that never leaves Solana. |
+| Solana | `delegate_match` | Hands the match to a rollup validator. Staked matches need both stakes in first. |
+| Rollup | `request_cpu_team` → `cpu_team_callback` | MagicBlock VRF (high-priority, scoped identity) drafts the CPU's five with a partial Fisher–Yates over the shortlist. |
+| Rollup | `kickoff` | Verifies the ten oracle accounts (PDAs of the feed ids), sets kick-off a few seconds out, creates the Hydra crank. |
+| Rollup | `tick` | The referee step. Only the match's own crank may call it (`require_hydra_crank`). |
+| Rollup | `operator_tick` | The same step sent by the server, a fallback if the crank ever stalls. It can't change anything the oracle doesn't say. |
+| Rollup | `call_off` | Calls off a match that hasn't started (e.g. a VRF answer that never came). Live matches can't be. |
+| Rollup | `settle` | Anyone: once over, cancels the crank and commits + undelegates the final state. |
+| Solana | `finalize` | Anyone: pays out stakes (or refunds on draws and call-offs), emits `MatchFinal`, closes the account. |
+| Solana | `refund_expired` | Safety valve: if a staked match is never finalized, anyone can refund both players after 30 minutes. |
 
-The key never reaches the browser; every call goes through the server. The live price history also feeds the "Movers" tab and the *Momo* CPU persona, which chases 15-minute momentum. "Data by CoinGecko API" appears on every screen that shows data.
+Scoring is the original game's, in integer maths: a coin's pull is its move since kick-off divided by its usual one-minute move (sigma), clamped to ±2.5; a knockout needs |D| ≥ 5.5 after 15 seconds; |D| < 0.05 at full time is a draw.
 
-## How Solana is used
-- **The roster is Solana tokens**: SOL, cbBTC, JUP, BONK, WIF, PENGU, TRUMP, PUMP, RAY and the rest of the ecosystem and memecoin categories.
-- **Wallets**: Phantom, Solflare and Backpack via Wallet Standard, on devnet.
-- **Escrow program**: [`programs/escrow`](programs/escrow/programs/tug_escrow/src/lib.rs), written in Anchor and deployed to devnet at
-  **`4MNurqpQDUaqWzbP9tbz3DgbqBZKGD17GEM4hQBEDCcj`** ([explorer](https://explorer.solana.com/address/4MNurqpQDUaqWzbP9tbz3DgbqBZKGD17GEM4hQBEDCcj?cluster=devnet)).
-  - `create_match`: the player stakes SOL into a **match PDA** (`["match", match_id]`), together with a salted sha256 commitment to their picks. The salt is published in the match log afterwards.
-  - `join_match`: the rival (or the house, in staked-vs-CPU) matches the stake.
-  - `settle(outcome, result_hash)`: only the referee can call this. The pot can **only** go to one of the two players, or back to both on a draw. The sha256 of the full match log is stored on-chain.
-  - `refund_expired`: if the referee never settles, **anyone** can refund both players 15 minutes after the join.
-  - `cancel`: the creator gets their stake back if nobody joined.
-- **Built-in faucet**: the "Get devnet SOL" button sends 0.5 devnet SOL, so judges can try staking without hunting for a faucet.
+## Coins and prices
 
-### Trust model (plainly)
-- **Hidden picks:** until both teams lock in, the server sends nobody any picks, and the on-chain commitment is salted so it can't be brute-forced.
-- **Trusted:** the referee (our server) reports CoinGecko prices honestly.
-- **Not trusted:** custody. Funds sit in a program-owned PDA and can only reach a player.
-- **Verifiable:** every finished match is saved and publishes its canonical log (teams, σ values, baseline and final prices, every tick, formula version) at `/api/match/<id>/log`. The sha256 of that log is the `result_hash` passed to `settle`. Anyone can recompute both the winner and the hash.
-- **Staked vs CPU:** the house wallet both joins and referees, so this mode is devnet-only and labelled as such. Player-vs-player matches have a neutral referee.
+The roster is every coin MagicBlock's pricing oracle serves — 125 Pyth Lazer feeds — minus stablecoins, feeds that have stopped, and four whose prices tick in steps too coarse to pull smoothly: **113 coins**, from BTC and ETH to BONK, WIF and FARTCOIN ([`packages/shared/src/coins.ts`](packages/shared/src/coins.ts)). Logos are bundled with the app.
 
----
+Each coin's usual one-minute move (sigma) comes from the server's own recording of oracle prices ([`apps/server/src/oracle.ts`](apps/server/src/oracle.ts)): the standard deviation of its recorded one-minute returns, with a per-tier default until enough history exists. The same recording gives the draft screen its 1h/24h change and sparklines. Sigma is fixed on-chain when the match is created.
 
-## Run it yourself
+## Testing
 
-**Requirements:** Node 22+, pnpm 10, and a CoinGecko API key with WebSocket access (Analyst plan or above).
+- **Rust unit tests** (`cd chain && cargo test -p tug-arena`): the referee step (kick-off snapshot, missing prices, the grace period, D_KO, draws, frozen pulls, final state), pull maths, MVP rules, the VRF draft, oracle addresses.
+- **Parity test**: matches recorded by the original server-refereed game are replayed through the on-chain referee; all reach the same winner and finish.
+- **Devnet end to end** (`apps/server/scripts/e2e-arena.ts`): a full match on devnet + the rollup with every step checked — the VRF draft is re-derived in TypeScript, every pull is recomputed, and the Solana copy must equal the rollup's final state. Flags: `--stake` (payouts), `--pvp` (commit-reveal, including a fake reveal that must be refused), `--optick` (fallback ticks, a stranger's tick refused), `--ko`.
+- **Through the game server** (`api-e2e.ts`, `api-stake.ts`): CPU, PvP and staked matches over the HTTP API and websocket, the way the web app plays them.
+
+## Running it
 
 ```bash
-git clone <this repo> tug-of-tails && cd tug-of-tails
 pnpm install
-cp .env.example .env        # add COINGECKO_API_KEY (escrow settings are optional)
-pnpm dev                    # web on http://127.0.0.1:5177, API + WebSocket on :8797
+cp .env.example .env   # ROLLUP=us, BASE_RPC, OPERATOR_KEYPAIR (a funded devnet keypair), ELEVENLABS_API_KEY (team-name voices)
+pnpm --filter @tug/server exec tsx --env-file=../../.env src/main.ts      # API + websocket on :8798
+VITE_API_URL=http://127.0.0.1:8798 pnpm --filter @tug/web exec vite      # the game
 ```
 
-- **Free matches** (vs CPU and challenge links) need only the CoinGecko key.
-- **Staked matches:**
-  1. Point `ESCROW_PROGRAM_ID` at the deployed program, or deploy your own (below).
-  2. Create a referee keypair with `solana-keygen new -o keys/referee.json` and fund it with devnet SOL.
-  3. The server initializes the program config on first boot.
+Building and deploying the program (devnet takes new deployments as SBPF v3):
 
-**Production:** run `pnpm build` and then `pnpm start`. One Node process serves the web app, the API and the WebSocket.
-
-### Program
 ```bash
-cd programs/escrow
-# devnet accepts new deployments as SBPF v3; build with platform-tools ≥ v1.58
-cargo-build-sbf --tools-version v1.58 --arch v3 --manifest-path programs/tug_escrow/Cargo.toml --sbf-out-dir target/deploy
-# older CLIs can't parse v3 headers, so apps/server/scripts/deploy-program.mjs deploys via the loader protocol directly
-node --env-file=../../.env ../../apps/server/scripts/deploy-program.mjs target/deploy/tug_escrow.so target/deploy/tug_escrow-keypair.json ~/.config/solana/id.json
+cd chain && ./build.sh     # IDL (Anchor 1.0.2) + SBPF v3 binary (platform-tools v1.58)
+cd ../apps/server && node scripts/deploy-program.mjs ../../chain/target/deploy/tug_arena.so <program-keypair> <authority>   # deploys, or upgrades in place
 ```
 
-`apps/server/scripts/e2e-stake.mjs` plays a full staked match as a throwaway devnet player (faucet → stake → house join → live match → on-chain settle).
+## Layout
 
----
-
-## Architecture
-
-```
-CoinGecko WebSocket ──► PriceFeed (latest + 20-min history) ──► MatchEngine (server-authoritative)
-CoinGecko REST ──► roster + σ handicaps + backup ticks                │  countdown → live 60 s → KO / whistle
-                                                                     │  result hash = sha256(canonical log)
-browser ◄── WebSocket: state · tick · event · result ◄───────────────┤
-   │                                                                 └─► Escrow (devnet): house join, settle
-   └─ Director → ArenaEngine (procedural SVG geckos, Verlet rope, particles, camera)
-```
-
-| Path | Contents |
+| Path | What |
 | --- | --- |
-| `apps/web` | Vite + React 19. `src/game` is the arena: a procedural gecko rig with two-bone IK, a face rig with 11 emotions, a Verlet rope, a step-and-skid feet system, particles, and a camera with slow-mo and letterbox. Every sound, including the adaptive soundtrack, is synthesised in WebAudio. |
-| `apps/server` | Hono + ws. CoinGecko feed, match engine, CPU personas, escrow client and faucet. |
-| `packages/shared` | Scoring math and types, shared by the server and the browser. |
-| `programs/escrow` | Anchor program. |
+| `chain/programs/tug-arena` | The on-chain program, its unit tests and the parity test |
+| `apps/server` | Creates matches on-chain, follows them on the rollup, records oracle prices, share cards, team-name voices |
+| `apps/server/src/arena.ts` | Client for every instruction, both layers; `sweep()` drives any match to closed |
+| `apps/web` | The game (React + a procedural SVG arena); `src/net/rollup.ts` reads the match off the rollup |
+| `packages/shared` | Rules, types, the coin table and the match-account decoder |
+| `commentary` | Rick and Val, the commentators (ElevenLabs voices, generated ahead of time) |
 
-**The geckos are 100% code.** Every character is drawn and animated procedurally, with no image assets:
-- leaning against the pull, knees bracing, feet stepping back when gaining ground and skidding forward when losing it
-- a tail that counterbalances
-- faces that react to *their own token's* price
-
-So a gecko on the winning team can still look terrified because its coin is dumping.
-
-## Team
-- Tug of Tails team: X handles in the submission.
+Built on the original [Tug of Tails](https://github.com/tsmboa0/tug-of-tails) (CoinGecko edition), which referees on a server; this edition puts the referee on-chain.
