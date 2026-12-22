@@ -260,7 +260,7 @@ A `{team}` slot is filled in when the voices are generated, making one complete 
 
 - **Coins.** Each coin's name is its own short clip, voiced three ways: Rick excited ("BONK!"), Rick dismayed ("Bonk…") and Val calm ("Bonk."). It opens the line, with a natural beat before the rest: "BONK! What a heave!", "Pengu. Take a bow." EA voices its 20,000 player names the same way, in tones for each situation.
   - Why not full sentences per coin: with 71 coins that would cost about 30k characters on its own. Name clips cost under 2k, which fits your credits, and since the name ends on its own beat the join isn't audible.
-- **New coins.** When a coin joins the roster, `pnpm commentary:coins` adds it to the pronunciation sheet (marked for a check) and one command voices its three name clips. Until then, the game simply skips lines that need that coin's name.
+- **New coins.** When a coin joins the roster (`packages/shared/src/coins.ts`), add its spoken form to the pronunciation sheet and run `pnpm commentary:generate`: only the new name takes are voiced (everything else comes from the cache). Until then, the game simply skips lines that need that coin's name.
 - **Coin types.** Each coin's type (memecoin, blue chip, DeFi, AI and so on) comes from the coin table. It's saved beside the pronunciation sheet and is what lets Val say "five memecoins against five blue chips".
 - **Teams.** The 8 built-in names and 5 computer personas are voiced inside whole lines, for:
   - lead changes, the edge of the mud and escapes
